@@ -28,11 +28,6 @@ const Footer = () => {
             <h4 className="font-semibold text-foreground mb-3">Contact Us</h4>
             <p className="text-sm">Phone: (888) 555-1234</p>
             <p className="text-sm">Email: info@dumpsterrentals.ai</p>
-            <div className="flex gap-3 mt-4">
-              <span className="text-xl cursor-pointer hover:text-primary">📘</span>
-              <span className="text-xl cursor-pointer hover:text-primary">🐦</span>
-              <span className="text-xl cursor-pointer hover:text-primary">📸</span>
-            </div>
           </div>
         </div>
         <div className="border-t border-border mt-8 pt-6 text-center text-muted-foreground text-sm">

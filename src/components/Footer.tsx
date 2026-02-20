@@ -4,18 +4,24 @@ const Footer = () => {
       <div className="container mx-auto px-4">
         <div className="grid md:grid-cols-3 gap-8 text-white/90">
           <div>
-            <h3 className="text-lg font-bold text-white mb-3">DumpsterRentals.ai</h3>
-            <p className="text-sm">
-              AI-powered dumpster rental with transparent pricing and instant online booking.
-            </p>
+            <h3 className="text-lg font-bold text-white mb-3">DumpsterRentals.AI</h3>
+            <p className="text-sm">AI-powered dumpster rental with transparent pricing and instant online booking.</p>
           </div>
           <div>
             <h4 className="font-semibold text-white mb-3">Quick Links</h4>
             <div className="flex flex-col gap-2 text-sm">
-              <a href="#sizes" className="hover:text-white transition-colors">Dumpster Sizes</a>
-              <a href="#how-it-works" className="hover:text-white transition-colors">How It Works</a>
-              <a href="#faqs" className="hover:text-white transition-colors">FAQs</a>
-              <a href="#contact" className="hover:text-white transition-colors">Contact</a>
+              <a href="#sizes" className="hover:text-white transition-colors">
+                Dumpster Sizes
+              </a>
+              <a href="#how-it-works" className="hover:text-white transition-colors">
+                How It Works
+              </a>
+              <a href="#faqs" className="hover:text-white transition-colors">
+                FAQs
+              </a>
+              <a href="#contact" className="hover:text-white transition-colors">
+                Contact
+              </a>
             </div>
           </div>
           <div>
@@ -30,7 +36,7 @@ const Footer = () => {
           </div>
         </div>
         <div className="border-t border-white/20 mt-8 pt-6 text-center text-white/60 text-sm">
-          © 2025 DumpsterRentals.ai. All rights reserved.
+          © 2025 DumpsterRentals.AI. All rights reserved.
         </div>
       </div>
     </footer>

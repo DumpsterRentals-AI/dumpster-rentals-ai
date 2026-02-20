@@ -1,4 +1,4 @@
-# DumpsterRentals.ai Landing Page
+# DumpsterRentals.AI Landing Page
 
 ## Overview
 
@@ -8,7 +8,7 @@ A modern, professional landing page for an AI-powered dumpster rental service fe
 
 ### 1. Navbar
 
-- White background with **DumpsterRentals.ai** logo in soft bright green #4ade80
+- White background with **DumpsterRentals.AI** logo in soft bright green #4ade80
 - Navigation links: Dumpster Sizes, How It Works, FAQs, Contact
 - Right side: outlined "Current Customers" button + filled green phone number button
 - Sticky on scroll, mobile-responsive with hamburger menu
@@ -16,11 +16,11 @@ A modern, professional landing page for an AI-powered dumpster rental service fe
 ### 2. Hero Section
 
 - Full-width dark green background
-- Large white headline: *"The Smarter Way to Rent a Dumpster"*
+- Large white headline: _"The Smarter Way to Rent a Dumpster"_
 - Subheadline: "Our AI-powered instant quote engine delivers complete transparency — so you always know exactly what you're paying. No hidden fees. Ever."
 - Inline quote form with waste type checkboxes (General Waste, Yard Waste, Construction, Concrete/Brick, Dirt, Asphalt), zip code input, and green **"Get AI Quote"** CTA button
 
-### 3. Why DumpsterRentals.ai
+### 3. Why DumpsterRentals.AI
 
 - Grey background with 3 white feature cards, each with an icon, title, and short description:
   - AI-Powered Quotes
@@ -51,7 +51,7 @@ A modern, professional landing page for an AI-powered dumpster rental service fe
 
 - Dark green background, white text
 - Navigation links, social icons
-- Copyright © 2025 DumpsterRentals.ai
+- Copyright © 2026 DumpsterRentals.AI
 
 ## Design System
 

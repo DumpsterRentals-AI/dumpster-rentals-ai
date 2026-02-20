@@ -3,9 +3,9 @@ import { Phone } from "lucide-react";
 
 const CtaBanner = () => {
   return (
-    <section className="bg-hero py-14">
+    <section className="bg-surface py-14 border-y border-border">
       <div className="container mx-auto px-4 text-center">
-        <h2 className="text-2xl md:text-3xl font-bold text-white mb-6">
+        <h2 className="text-2xl md:text-3xl font-bold text-foreground mb-6">
           Ready to Book? Our AI Finds You the Best Price.
         </h2>
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
@@ -16,7 +16,7 @@ const CtaBanner = () => {
           <Button
             size="lg"
             variant="outline"
-            className="border-white text-white hover:bg-white/10 hover:text-white"
+            className="border-primary text-primary hover:bg-primary/10 hover:text-primary"
           >
             Book Online Now
           </Button>

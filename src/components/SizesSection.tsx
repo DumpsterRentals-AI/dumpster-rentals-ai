@@ -10,7 +10,7 @@ const sizes = [
 
 const SizesSection = () => {
   return (
-    <section id="sizes" className="bg-surface py-16 md:py-20">
+    <section id="sizes" className="bg-background py-16 md:py-20">
       <div className="container mx-auto px-4">
         <h2 className="text-2xl md:text-3xl font-bold text-center text-foreground mb-12">
           Dumpster Sizes

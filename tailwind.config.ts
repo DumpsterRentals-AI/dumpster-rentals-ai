@@ -49,6 +49,7 @@ export default {
         },
         hero: "hsl(var(--hero-bg))",
         surface: "hsl(var(--surface))",
+        "footer-bg": "hsl(var(--footer-bg))",
         sidebar: {
           DEFAULT: "hsl(var(--sidebar-background))",
           foreground: "hsl(var(--sidebar-foreground))",

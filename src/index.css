@@ -4,48 +4,49 @@
 
 @layer base {
   :root {
-    --background: 0 0% 96.1%;
-    --foreground: 0 0% 6.7%;
+    --background: 0 0% 5.9%;
+    --foreground: 0 0% 93%;
 
-    --card: 0 0% 100%;
-    --card-foreground: 0 0% 6.7%;
+    --card: 0 0% 11%;
+    --card-foreground: 0 0% 93%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 6.7%;
+    --popover: 0 0% 11%;
+    --popover-foreground: 0 0% 93%;
 
-    --primary: 142 71% 45%;
-    --primary-foreground: 0 0% 6.7%;
+    --primary: 156 59% 53%;
+    --primary-foreground: 0 0% 5.9%;
 
-    --secondary: 142 71% 73%;
-    --secondary-foreground: 0 0% 6.7%;
+    --secondary: 0 0% 18%;
+    --secondary-foreground: 0 0% 93%;
 
-    --muted: 0 0% 90.6%;
-    --muted-foreground: 0 0% 40%;
+    --muted: 0 0% 18%;
+    --muted-foreground: 0 0% 63%;
 
-    --accent: 142 69% 85%;
-    --accent-foreground: 0 0% 6.7%;
+    --accent: 0 0% 18%;
+    --accent-foreground: 0 0% 93%;
 
     --destructive: 0 84.2% 60.2%;
-    --destructive-foreground: 210 40% 98%;
+    --destructive-foreground: 0 0% 93%;
 
-    --border: 0 0% 85%;
-    --input: 0 0% 85%;
-    --ring: 142 71% 45%;
+    --border: 0 0% 18%;
+    --input: 0 0% 18%;
+    --ring: 156 59% 53%;
 
     --radius: 0.5rem;
 
-    --hero-bg: 142 76% 36%;
-    --hero-cta: 142 71% 73%;
-    --surface: 0 0% 90.6%;
+    --hero-bg: 0 0% 5.9%;
+    --hero-cta: 156 59% 53%;
+    --surface: 0 0% 8%;
+    --footer-bg: 0 0% 4%;
 
-    --sidebar-background: 0 0% 98%;
-    --sidebar-foreground: 240 5.3% 26.1%;
-    --sidebar-primary: 240 5.9% 10%;
-    --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 240 4.8% 95.9%;
-    --sidebar-accent-foreground: 240 5.9% 10%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 217.2 91.2% 59.8%;
+    --sidebar-background: 0 0% 5.9%;
+    --sidebar-foreground: 0 0% 93%;
+    --sidebar-primary: 156 59% 53%;
+    --sidebar-primary-foreground: 0 0% 5.9%;
+    --sidebar-accent: 0 0% 18%;
+    --sidebar-accent-foreground: 0 0% 93%;
+    --sidebar-border: 0 0% 18%;
+    --sidebar-ring: 156 59% 53%;
   }
 }
 

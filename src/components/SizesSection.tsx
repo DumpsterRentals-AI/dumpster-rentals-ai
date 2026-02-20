@@ -124,7 +124,7 @@ const DumpsterIllustration = ({ dims }: {dims: {length: number;width: number;hei
 
 const SizesSection = () => {
   return (
-    <section id="sizes" className="py-16 md:py-20 bg-primary-foreground">
+    <section id="sizes" className="py-16 md:py-20 bg-secondary-foreground">
       <div className="container mx-auto px-4">
         <h2 className="text-2xl md:text-3xl font-bold text-center text-foreground mb-12">
           Dumpster Sizes

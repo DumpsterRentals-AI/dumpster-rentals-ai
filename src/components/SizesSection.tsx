@@ -137,15 +137,12 @@ const SizesSection = () => {
                 <CardTitle className="text-3xl font-bold text-primary">{s.yard} Yard</CardTitle>
               </CardHeader>
               <CardContent className="space-y-1 text-sm text-muted-foreground flex-1">
-                <p className="text-2xl font-bold text-foreground">
-                  ${s.price}<span className="text-sm font-normal text-muted-foreground">+</span>
-                </p>
                 <p>Up to {s.weight} included</p>
                 <p>{s.days}-day rental period</p>
                 <p className="text-xs leading-relaxed mt-2">{s.desc}</p>
               </CardContent>
               <CardFooter className="justify-center pb-6">
-                <Button className="w-full text-primary-foreground">SELECT</Button>
+                <Button className="w-full text-primary-foreground">LEARN MORE</Button>
               </CardFooter>
             </Card>
           ))}

@@ -26,10 +26,10 @@ const HeroSection = () => {
   return (
     <section className="bg-hero py-16 md:py-24">
       <div className="container mx-auto px-4 text-center">
-        <h1 className="text-3xl md:text-5xl font-bold text-white mb-4 max-w-3xl mx-auto leading-tight">
+        <h1 className="text-3xl md:text-5xl font-bold text-foreground mb-4 max-w-3xl mx-auto leading-tight">
           The Smarter Way to Rent a Dumpster
         </h1>
-        <p className="text-white/85 text-base md:text-lg max-w-2xl mx-auto mb-10">
+        <p className="text-foreground text-base md:text-lg max-w-2xl mx-auto mb-10">
           Our AI-powered instant quote engine delivers complete transparency — so you always know
           exactly what you're paying. No hidden fees. Ever.
         </p>
@@ -60,7 +60,7 @@ const HeroSection = () => {
               onChange={(e) => setZip(e.target.value)}
               className="flex-1 bg-background"
             />
-            <Button size="lg" className="gap-2 text-primary-foreground">
+            <Button size="lg" className="gap-2 bg-[hsl(142,76%,36%)] text-white hover:bg-[hsl(142,76%,30%)]">
               <Sparkles className="h-4 w-4" />
               Get AI Quote
             </Button>

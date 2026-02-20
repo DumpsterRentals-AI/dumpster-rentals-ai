@@ -1,39 +1,35 @@
-# Dumpster Sizes Section Redesign
+
+
+# Update All Dumpster Size Detail Pages
 
 ## What Changes
 
-1. **Add 15-Yard size** as the second column (10, 15, 20, 30, 40) -- 5 cards total.
-2. **Update all description copy** to the longer, detailed versions provided.
-3. **Add line-art SVG illustrations** above each size name showing:
-  - A 3/4 perspective roll-off dumpster outline in `#3ecf8e` green
-  - Dimension arrows with labeled measurements
-  - A small human silhouette for scale
-4. **Update grid layout** to `lg:grid-cols-5` with responsive fallbacks: `grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5`
+Update the `sizesData` object in `src/pages/DumpsterSizeDetail.tsx` to match the exact content provided for all 5 sizes. The dynamic `:size` route stays as-is -- just the data gets corrected.
 
-## Updated Data
+## Data Updates
 
+| Size | Dimensions | Price | Weight | Days | Related |
+|------|-----------|-------|--------|------|---------|
+| 10-yard | 13'L x 8'W x 3.5'H | $349+ | 2 tons | 7 | 15, 20 |
+| 15-yard | 16'L x 8'W x 4'H | $399+ | 2.5 tons | 7 | 10, 20 |
+| 20-yard | 22'L x 8'W x 3.5'H | $449+ | 3 tons | 10 | 15, 30 |
+| 30-yard | 22'L x 8'W x 5.5'H | $549+ | 4 tons | 10 | 20, 40 |
+| 40-yard | 22'L x 8'W x 8'H | $649+ | 5 tons | 14 | 30 only |
 
-| Size    | &nbsp; | Weight   | &nbsp; | Dimensions      | &nbsp; | &nbsp; | &nbsp; | &nbsp; |
-| ------- | ------ | -------- | ------ | --------------- | ------ | ------ | ------ | ------ |
-| 10-Yard | &nbsp; | 2 tons   | &nbsp; | 12' x 8' x 3.5' | &nbsp; | &nbsp; | &nbsp; | &nbsp; |
-| 15-Yard | &nbsp; | 2.5 tons | &nbsp; | 12' x 8' x 5.5' | &nbsp; | &nbsp; | &nbsp; | &nbsp; |
-| 20-Yard | &nbsp; | 3 tons   | &nbsp; | 22' x 8' x 3.5' | &nbsp; | &nbsp; | &nbsp; | &nbsp; |
-| 30-Yard | &nbsp; | 4 tons   | &nbsp; | 22' x 8' x 5.5' | &nbsp; | &nbsp; | &nbsp; | &nbsp; |
-| 40-Yard | &nbsp; | 5 tons   | &nbsp; | 22' x 8' x 8'   | &nbsp; | &nbsp; | &nbsp; | &nbsp; |
+## Key Changes from Current
 
+- **15-yard dimensions**: 13x8x5.5 changes to 16x8x4
+- **15-yard subheadline**: updated to "The perfect middle ground for medium cleanouts."
+- **20-yard subheadline**: updated to "Our most popular size for home and commercial projects."
+- **40-yard related**: only links to 30-yard (currently links to 30 and 20)
+- **What fits / What NOT lists**: updated to match the simpler lists provided (fewer items per list)
+- **Descriptions**: updated to shorter "Best for" summaries
 
 ## Technical Details
 
-### File: `src/components/SizesSection.tsx`
+### File: `src/pages/DumpsterSizeDetail.tsx`
 
-- Update the `sizes` array to include all 5 entries with new descriptions and dimension data.
-- Create an inline SVG component (`DumpsterIllustration`) that takes dimensions and renders:
-  - A simplified 3/4 perspective dumpster outline (stroke only, `#3ecf8e`)
-  - Dimension arrows with measurement text labels
-  - A ~5'9" human silhouette for scale reference
-  - The SVG scales proportionally -- taller dumpsters (40-yard at 8') show visibly taller relative to the person
-- Place the illustration inside each card above the yard title.
-- Update grid to `lg:grid-cols-5` with `max-w-6xl` to accommodate the 5th card.
-- Replace the short `desc` with the full multi-sentence description, styled as a small paragraph.
+- Update the `sizesData` record with corrected dimensions, descriptions, subheadlines, whatFits, and whatNot arrays for all 5 entries
+- The SVG illustration, layout, QuoteForm integration, and related sizes navigation all remain unchanged
+- No new files or route changes needed
 
-No other files need changes.

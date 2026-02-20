@@ -6,17 +6,17 @@ import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+  TooltipTrigger } from
+"@/components/ui/tooltip";
 
 const wasteTypes = [
-  { name: "General Waste", tip: "Household junk, furniture, appliances" },
-  { name: "Yard Waste", tip: "Branches, leaves, grass clippings" },
-  { name: "Concrete/Brick", tip: "Heavy masonry materials" },
-  { name: "Construction", tip: "Lumber, drywall, roofing materials" },
-  { name: "Dirt", tip: "Clean fill dirt and soil" },
-  { name: "Asphalt", tip: "Road and driveway asphalt" },
-];
+{ name: "General Waste", tip: "Household junk, furniture, appliances" },
+{ name: "Yard Waste", tip: "Branches, leaves, grass clippings" },
+{ name: "Concrete/Brick", tip: "Heavy masonry materials" },
+{ name: "Construction", tip: "Lumber, drywall, roofing materials" },
+{ name: "Dirt", tip: "Clean fill dirt and soil" },
+{ name: "Asphalt", tip: "Road and driveway asphalt" }];
+
 
 const HeroSection = () => {
   const [selected, setSelected] = useState<string[]>([]);
@@ -24,18 +24,18 @@ const HeroSection = () => {
 
   const toggle = (type: string) => {
     setSelected((prev) =>
-      prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]
+    prev.includes(type) ? prev.filter((t) => t !== type) : [...prev, type]
     );
   };
 
   return (
-    <section className="bg-hero py-16 md:py-24 relative overflow-hidden">
+    <section className="py-16 md:py-24 relative overflow-hidden bg-secondary-foreground">
       <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 60% 50% at 50% 40%, hsl(156 59% 53% / 0.08), transparent)' }} />
       <div className="container mx-auto px-4 text-center relative z-10">
-        <h1 className="text-3xl md:text-5xl font-bold text-foreground mb-4 max-w-3xl mx-auto leading-tight">
+        <h1 className="text-3xl md:text-5xl font-bold mb-4 max-w-3xl mx-auto leading-tight text-primary">
           The Smarter Way to Rent a Dumpster
         </h1>
-        <p className="text-muted-foreground text-base md:text-lg max-w-2xl mx-auto mb-10">
+        <p className="text-base md:text-lg max-w-2xl mx-auto mb-10 text-destructive-foreground">
           Our AI-powered instant quote engine delivers complete transparency — so you always know
           exactly what you're paying. No hidden fees. Ever.
         </p>
@@ -51,8 +51,8 @@ const HeroSection = () => {
             </span>
             <TooltipProvider delayDuration={200}>
               <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-3 mt-3">
-                {wasteTypes.map(({ name, tip }) => (
-                  <label key={name} className="flex items-center gap-2 cursor-pointer text-sm text-foreground">
+                {wasteTypes.map(({ name, tip }) =>
+                <label key={name} className="flex items-center gap-2 cursor-pointer text-sm text-foreground">
                     <Checkbox checked={selected.includes(name)} onCheckedChange={() => toggle(name)} />
                     {name}
                     <Tooltip>
@@ -62,7 +62,7 @@ const HeroSection = () => {
                       <TooltipContent side="top" className="text-xs max-w-[180px]">{tip}</TooltipContent>
                     </Tooltip>
                   </label>
-                ))}
+                )}
               </div>
             </TooltipProvider>
           </div>
@@ -77,8 +77,8 @@ const HeroSection = () => {
           </button>
         </div>
       </div>
-    </section>
-  );
+    </section>);
+
 };
 
 export default HeroSection;

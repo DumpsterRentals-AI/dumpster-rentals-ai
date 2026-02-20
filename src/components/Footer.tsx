@@ -16,7 +16,7 @@ const Footer = () => {
               <a href="#how-it-works" className="hover:text-primary transition-colors">
                 How It Works
               </a>
-              <a href="#faqs" className="hover:text-primary transition-colors">
+              <a href="/faqs" className="hover:text-primary transition-colors">
                 FAQs
               </a>
               <a href="#contact" className="hover:text-primary transition-colors">

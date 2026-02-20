@@ -1,35 +1,51 @@
 
 
-# Update All Dumpster Size Detail Pages
+# Connect Quote Form to Supabase
 
-## What Changes
+## Overview
+Wire up the "GET A QUOTE" button to save the submission to `quote_requests`, check `service_zip_codes` for serviceability, and display either available dumpster sizes with real pricing from `pricing_public` or a "not serviced" message.
 
-Update the `sizesData` object in `src/pages/DumpsterSizeDetail.tsx` to match the exact content provided for all 5 sizes. The dynamic `:size` route stays as-is -- just the data gets corrected.
+## User Flow
 
-## Data Updates
-
-| Size | Dimensions | Price | Weight | Days | Related |
-|------|-----------|-------|--------|------|---------|
-| 10-yard | 13'L x 8'W x 3.5'H | $349+ | 2 tons | 7 | 15, 20 |
-| 15-yard | 16'L x 8'W x 4'H | $399+ | 2.5 tons | 7 | 10, 20 |
-| 20-yard | 22'L x 8'W x 3.5'H | $449+ | 3 tons | 10 | 15, 30 |
-| 30-yard | 22'L x 8'W x 5.5'H | $549+ | 4 tons | 10 | 20, 40 |
-| 40-yard | 22'L x 8'W x 8'H | $649+ | 5 tons | 14 | 30 only |
-
-## Key Changes from Current
-
-- **15-yard dimensions**: 13x8x5.5 changes to 16x8x4
-- **15-yard subheadline**: updated to "The perfect middle ground for medium cleanouts."
-- **20-yard subheadline**: updated to "Our most popular size for home and commercial projects."
-- **40-yard related**: only links to 30-yard (currently links to 30 and 20)
-- **What fits / What NOT lists**: updated to match the simpler lists provided (fewer items per list)
-- **Descriptions**: updated to shorter "Best for" summaries
+1. User selects waste type(s) and enters zip code
+2. Clicks "Get a Quote"
+3. Form validates (at least one waste type selected, valid 5-digit zip)
+4. Inserts a row into `quote_requests` with `debris_type` (comma-joined waste types), `zip_code`, and `created_at` (auto-timestamp)
+5. Queries `service_zip_codes` to check if zip exists
+6. If NOT serviceable: shows a styled "Sorry, we don't service your area yet" message with a call-to-action to contact support
+7. If serviceable: queries `pricing_public` for that zip to get available sizes and starting prices, then displays a results card showing each available dumpster size with its starting price and a link to the size detail page
 
 ## Technical Details
 
-### File: `src/pages/DumpsterSizeDetail.tsx`
+### File: `src/components/QuoteForm.tsx`
 
-- Update the `sizesData` record with corrected dimensions, descriptions, subheadlines, whatFits, and whatNot arrays for all 5 entries
-- The SVG illustration, layout, QuoteForm integration, and related sizes navigation all remain unchanged
-- No new files or route changes needed
+**Add imports:**
+- `supabase` client
+- `toast` from sonner for error feedback
+- `Loader2` icon for loading state
+- `Link` from react-router-dom for size links
+- `CheckCircle`, `XCircle` from lucide-react
+
+**Add state:**
+- `loading: boolean` -- submission in progress
+- `result: { serviceable: boolean; sizes?: Array<{ size_yards: number; min_price: number }> } | null` -- query result
+
+**Submit handler (`handleSubmit`):**
+1. Validate: zip is 5 digits, at least one waste type selected (show toast on error)
+2. Set loading = true
+3. Insert into `quote_requests`: `{ zip_code: zip, debris_type: selected.join(', ') }`
+4. Query `service_zip_codes` where `zip = zipValue`
+5. If no rows: set result to `{ serviceable: false }`
+6. If rows exist: query `pricing_public` for that zip, group by `size_yards` with `MIN(sell_price)`, set result with available sizes
+7. Set loading = false
+
+**Results UI (rendered below the form when `result` is not null):**
+- **Not serviceable:** Dark card with XCircle icon, "Sorry, we don't service your area yet" heading, suggestion to call (888) 555-1234 or email
+- **Serviceable:** Dark card with CheckCircle icon, "Available Dumpster Sizes in [zip]" heading, grid of size cards each showing yard size, "Starting at $X", and a "View Details" link to `/dumpster-sizes/{size}-yard`
+
+### No database changes needed
+- `quote_requests` already has `zip_code` (required) and `debris_type` (nullable) columns, plus auto `created_at`
+- `service_zip_codes` is already readable (no RLS)
+- `pricing_public` is a view, already publicly readable
+- `quote_requests` has a `public_insert_quote_requests` RLS policy allowing anonymous inserts
 

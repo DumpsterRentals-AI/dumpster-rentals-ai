@@ -16,7 +16,7 @@ const Navbar = () => {
   return (
     <header className="sticky top-0 z-50 bg-background border-b border-border">
       <div className="container mx-auto flex items-center justify-between h-16 px-4">
-        <a href="#" className="text-xl font-bold text-primary">
+        <a href="/" className="text-xl font-bold text-primary">
           DumpsterRentals.AI
         </a>
 

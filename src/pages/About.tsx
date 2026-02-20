@@ -1,5 +1,6 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import QuoteForm from "@/components/QuoteForm";
 import { Button } from "@/components/ui/button";
 import { Bot, Eye, Zap } from "lucide-react";
 
@@ -82,6 +83,10 @@ const About = () => {
           <a href="/#sizes">
             <Button className="text-primary-foreground font-bold px-8">Get AI Quote</Button>
           </a>
+        </div>
+
+        <div className="mt-16">
+          <QuoteForm />
         </div>
       </main>
       <Footer />

@@ -9,6 +9,9 @@ import Contact from "./pages/Contact";
 import Reviews from "./pages/Reviews";
 import About from "./pages/About";
 import Blog from "./pages/Blog";
+import DumpsterSizes from "./pages/DumpsterSizes";
+import DumpsterSizeDetail from "./pages/DumpsterSizeDetail";
+import JobType from "./pages/JobType";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -26,6 +29,9 @@ const App = () => (
           <Route path="/reviews" element={<Reviews />} />
           <Route path="/about" element={<About />} />
           <Route path="/blog" element={<Blog />} />
+          <Route path="/dumpster-sizes" element={<DumpsterSizes />} />
+          <Route path="/dumpster-sizes/:size" element={<DumpsterSizeDetail />} />
+          <Route path="/job-type" element={<JobType />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

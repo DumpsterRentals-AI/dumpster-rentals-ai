@@ -126,7 +126,7 @@ const SizesSection = () => {
   return (
     <section id="sizes" className="py-16 md:py-20 bg-secondary-foreground">
       <div className="container mx-auto px-4">
-        <h2 className="text-2xl md:text-3xl font-bold text-center text-foreground mb-12">
+        <h2 className="text-2xl md:text-3xl font-bold text-center mb-12 text-muted-foreground">
           Dumpster Sizes
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-6 max-w-6xl mx-auto">

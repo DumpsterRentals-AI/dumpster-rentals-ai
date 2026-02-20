@@ -35,7 +35,7 @@ const HeroSection = () => {
         <h1 className="text-3xl md:text-5xl font-bold mb-4 max-w-3xl mx-auto leading-tight text-primary">
           The Smarter Way to Rent a Dumpster
         </h1>
-        <p className="text-base md:text-lg max-w-2xl mx-auto mb-10 text-destructive-foreground">
+        <p className="text-base md:text-lg max-w-2xl mx-auto mb-10 text-muted-foreground">
           Our AI-powered instant quote engine delivers complete transparency — so you always know
           exactly what you're paying. No hidden fees. Ever.
         </p>

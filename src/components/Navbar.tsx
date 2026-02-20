@@ -7,7 +7,7 @@ const navLinks = [
   { label: "Dumpster Sizes", href: "#sizes" },
   { label: "How It Works", href: "#how-it-works" },
   { label: "FAQs", href: "/faqs" },
-  { label: "Contact", href: "#contact" },
+  { label: "Contact", href: "/contact" },
 ];
 
 const Navbar = () => {

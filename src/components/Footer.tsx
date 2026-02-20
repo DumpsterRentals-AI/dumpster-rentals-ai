@@ -13,7 +13,7 @@ const Footer = () => {
               <a href="#sizes" className="hover:text-primary transition-colors">
                 Dumpster Sizes
               </a>
-              <a href="#job-types" className="hover:text-primary transition-colors">
+              <a href="#how-it-works" className="hover:text-primary transition-colors">
                 Job Type
               </a>
               <a href="/faqs" className="hover:text-primary transition-colors">

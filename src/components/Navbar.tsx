@@ -5,7 +5,7 @@ import { Menu, Phone } from "lucide-react";
 
 const navLinks = [
   { label: "Dumpster Sizes", href: "#sizes" },
-  { label: "Job Type", href: "#job-types" },
+  { label: "Job Type", href: "#how-it-works" },
   { label: "FAQs", href: "/faqs" },
   { label: "Contact", href: "/contact" },
 ];

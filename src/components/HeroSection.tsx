@@ -93,7 +93,7 @@ const HeroSection = () => {
 
           {/* GET A QUOTE button — overlaps bottom-right edge */}
           <button
-            className="absolute -bottom-4 right-6 bg-primary hover:bg-primary/90 text-foreground font-bold text-sm uppercase tracking-wider px-8 py-3 rounded-md shadow-md transition-colors"
+            className="absolute -bottom-4 right-6 bg-primary hover:bg-primary/90 text-background font-bold text-sm uppercase tracking-wider px-8 py-3 rounded-md shadow-md transition-colors"
           >
             Get a Quote
           </button>

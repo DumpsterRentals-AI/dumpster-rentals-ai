@@ -1,5 +1,6 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import QuoteForm from "@/components/QuoteForm";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 const faqSections = [
@@ -77,6 +78,10 @@ const FAQs = () => {
               </Accordion>
             </div>
           ))}
+        </div>
+
+        <div className="mt-16">
+          <QuoteForm />
         </div>
       </main>
       <Footer />

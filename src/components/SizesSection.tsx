@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
@@ -142,7 +143,9 @@ const SizesSection = () => {
                 <p className="text-xs leading-relaxed mt-2">{s.desc}</p>
               </CardContent>
               <CardFooter className="justify-center pb-6">
-                <Button className="w-full text-primary-foreground">LEARN MORE</Button>
+                <Link to={`/dumpster-sizes/${s.yard}-yard`} className="w-full">
+                  <Button className="w-full text-primary-foreground">LEARN MORE</Button>
+                </Link>
               </CardFooter>
             </Card>
           )}

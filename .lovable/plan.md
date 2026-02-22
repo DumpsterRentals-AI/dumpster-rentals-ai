@@ -1,65 +1,30 @@
-# City-Aware Dynamic Content Injection
+
+
+# Add JSON-LD LocalBusiness Structured Data
 
 ## What This Does
-
-When someone visits your site through a satellite domain (e.g., `loudoundumpsterrental.com`), the homepage headline and page title will automatically update to mention that city. If they visit via the main domain (`dumpsterrentals.ai`) or any unknown domain (like the Lovable preview), it defaults to "Northern Virginia."
-
-## How It Works
-
-Since this is a React/Vite app (not Next.js), there's no `middleware.ts` available. Instead, we'll use a **React Context** that reads the browser's hostname at runtime and provides the city info to any component that needs it.
-
-```text
-Browser hostname (e.g., loudoundumpsterrental.com)
-        |
-        v
-  CityContext reads window.location.hostname
-        |
-        v
-  Looks up city in cityMap
-        |
-        v
-  Falls back to "Northern Virginia" if not found
-        |
-        v
-  HeroSection + document title update dynamically
-```
+Adds a `<script type="application/ld+json">` tag to the homepage that outputs a **LocalBusiness** schema dynamically populated with the city name from `CityContext`. This helps search engines understand the business location and improves visibility in local search results for each satellite domain.
 
 ## Changes
 
-### 1. New file: `src/context/CityContext.tsx`
+### 1. New component: `src/components/LocalBusinessSchema.tsx`
+- Renders an invisible `<script type="application/ld+json">` tag in the page
+- Uses `useCity()` to inject the city and state into the schema
+- Includes standard LocalBusiness fields:
+  - `@type`: "LocalBusiness"
+  - `name`: "DumpsterRentals.AI"
+  - `description`: dynamically includes city name
+  - `url`: current `window.location.origin`
+  - `telephone`: "(888) 555-1234"
+  - `email`: "support@dumpsterrentals.ai"
+  - `address`: with `addressLocality` set to the dynamic city, `addressRegion` to "VA"
+  - `areaServed`: the city name
+  - `priceRange`: "$$"
+  - `openingHours`: standard business hours
 
-- Creates a React Context with a `useCity()` hook
-- Contains the hostname-to-city mapping:
-  - `loudoundumpsterrental.com` -> Loudoun County, VA
-  - `leesburgdumpsters.com` -> Leesburg, VA
-  - `herndondumpsterrental.com` -> Herndon, VA
-  - `restondumpsterrental.com` -> Reston, VA
-  - `centrevilledumpsterrental.com` -> Centreville, VA
-  - `chantillydumpsterrental.com` -> Chantilly, VA
-  - `fairfaxdumpster.com` -> Fairfax, VA
-  - `tysonsdumpsterrental.com` -> Tysons, VA
-  - `mcleandumpsterrental.com` -> McLean, VA
-  - `viennadumpsterrental.com` -> Vienna, VA
-  -  [roundhilldumpsterrental.com](http://roundhilldumpsterrental.com) ->  Round Hill, VA
-  - [purcellvilledumpsterrental.com](http://purcellvilledumpsterrental.com) ->  Purcellville, VA
-  - [haymarketdumpsterrental.com](http://haymarketdumpsterrental.com)  ->  Haymarket, VA
-- Default: `{ city: "Northern Virginia", state: "VA" }`
+### 2. Update `src/pages/Index.tsx`
+- Import and render `<LocalBusinessSchema />` inside the page component (it produces no visible output, just the JSON-LD script tag)
 
-### 2. Update `src/App.tsx`
+## SEO Impact
+Each satellite domain will output its own unique structured data with the correct city, giving Google clear local signals per domain.
 
-- Wrap the app in `<CityProvider>` so all pages can access city data
-
-### 3. Update `src/components/HeroSection.tsx`
-
-- Use `useCity()` hook
-- Change headline to: **"Dumpster Rental in {city}, VA -- Transparent Pricing, No Surprises"**
-
-### 4. Update `src/pages/Index.tsx`
-
-- Use `useCity()` hook
-- Set `document.title` to: **"Dumpster Rental {city} | DumpsterRentals.AI"**
-
-## Testing
-
-- On the Lovable preview domain, you'll see "Northern Virginia" (the default) since it won't match any satellite domain
-- Once satellite domains are pointed to the deployed site, each will show its respective city name

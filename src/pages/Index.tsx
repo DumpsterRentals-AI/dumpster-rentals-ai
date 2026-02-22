@@ -8,6 +8,7 @@ import ReviewsSection from "@/components/ReviewsSection";
 import CtaBanner from "@/components/CtaBanner";
 import Footer from "@/components/Footer";
 import { useCity } from "@/context/CityContext";
+import LocalBusinessSchema from "@/components/LocalBusinessSchema";
 
 const Index = () => {
   const { city } = useCity();
@@ -18,6 +19,7 @@ const Index = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <LocalBusinessSchema />
       <Navbar />
       <HeroSection />
       <FeaturesSection />

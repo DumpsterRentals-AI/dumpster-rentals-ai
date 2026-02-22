@@ -1,51 +1,65 @@
+# City-Aware Dynamic Content Injection
 
+## What This Does
 
-# Connect Quote Form to Supabase
+When someone visits your site through a satellite domain (e.g., `loudoundumpsterrental.com`), the homepage headline and page title will automatically update to mention that city. If they visit via the main domain (`dumpsterrentals.ai`) or any unknown domain (like the Lovable preview), it defaults to "Northern Virginia."
 
-## Overview
-Wire up the "GET A QUOTE" button to save the submission to `quote_requests`, check `service_zip_codes` for serviceability, and display either available dumpster sizes with real pricing from `pricing_public` or a "not serviced" message.
+## How It Works
 
-## User Flow
+Since this is a React/Vite app (not Next.js), there's no `middleware.ts` available. Instead, we'll use a **React Context** that reads the browser's hostname at runtime and provides the city info to any component that needs it.
 
-1. User selects waste type(s) and enters zip code
-2. Clicks "Get a Quote"
-3. Form validates (at least one waste type selected, valid 5-digit zip)
-4. Inserts a row into `quote_requests` with `debris_type` (comma-joined waste types), `zip_code`, and `created_at` (auto-timestamp)
-5. Queries `service_zip_codes` to check if zip exists
-6. If NOT serviceable: shows a styled "Sorry, we don't service your area yet" message with a call-to-action to contact support
-7. If serviceable: queries `pricing_public` for that zip to get available sizes and starting prices, then displays a results card showing each available dumpster size with its starting price and a link to the size detail page
+```text
+Browser hostname (e.g., loudoundumpsterrental.com)
+        |
+        v
+  CityContext reads window.location.hostname
+        |
+        v
+  Looks up city in cityMap
+        |
+        v
+  Falls back to "Northern Virginia" if not found
+        |
+        v
+  HeroSection + document title update dynamically
+```
 
-## Technical Details
+## Changes
 
-### File: `src/components/QuoteForm.tsx`
+### 1. New file: `src/context/CityContext.tsx`
 
-**Add imports:**
-- `supabase` client
-- `toast` from sonner for error feedback
-- `Loader2` icon for loading state
-- `Link` from react-router-dom for size links
-- `CheckCircle`, `XCircle` from lucide-react
+- Creates a React Context with a `useCity()` hook
+- Contains the hostname-to-city mapping:
+  - `loudoundumpsterrental.com` -> Loudoun County, VA
+  - `leesburgdumpsters.com` -> Leesburg, VA
+  - `herndondumpsterrental.com` -> Herndon, VA
+  - `restondumpsterrental.com` -> Reston, VA
+  - `centrevilledumpsterrental.com` -> Centreville, VA
+  - `chantillydumpsterrental.com` -> Chantilly, VA
+  - `fairfaxdumpster.com` -> Fairfax, VA
+  - `tysonsdumpsterrental.com` -> Tysons, VA
+  - `mcleandumpsterrental.com` -> McLean, VA
+  - `viennadumpsterrental.com` -> Vienna, VA
+  -  [roundhilldumpsterrental.com](http://roundhilldumpsterrental.com) ->  Round Hill, VA
+  - [purcellvilledumpsterrental.com](http://purcellvilledumpsterrental.com) ->  Purcellville, VA
+  - [haymarketdumpsterrental.com](http://haymarketdumpsterrental.com)  ->  Haymarket, VA
+- Default: `{ city: "Northern Virginia", state: "VA" }`
 
-**Add state:**
-- `loading: boolean` -- submission in progress
-- `result: { serviceable: boolean; sizes?: Array<{ size_yards: number; min_price: number }> } | null` -- query result
+### 2. Update `src/App.tsx`
 
-**Submit handler (`handleSubmit`):**
-1. Validate: zip is 5 digits, at least one waste type selected (show toast on error)
-2. Set loading = true
-3. Insert into `quote_requests`: `{ zip_code: zip, debris_type: selected.join(', ') }`
-4. Query `service_zip_codes` where `zip = zipValue`
-5. If no rows: set result to `{ serviceable: false }`
-6. If rows exist: query `pricing_public` for that zip, group by `size_yards` with `MIN(sell_price)`, set result with available sizes
-7. Set loading = false
+- Wrap the app in `<CityProvider>` so all pages can access city data
 
-**Results UI (rendered below the form when `result` is not null):**
-- **Not serviceable:** Dark card with XCircle icon, "Sorry, we don't service your area yet" heading, suggestion to call (888) 555-1234 or email
-- **Serviceable:** Dark card with CheckCircle icon, "Available Dumpster Sizes in [zip]" heading, grid of size cards each showing yard size, "Starting at $X", and a "View Details" link to `/dumpster-sizes/{size}-yard`
+### 3. Update `src/components/HeroSection.tsx`
 
-### No database changes needed
-- `quote_requests` already has `zip_code` (required) and `debris_type` (nullable) columns, plus auto `created_at`
-- `service_zip_codes` is already readable (no RLS)
-- `pricing_public` is a view, already publicly readable
-- `quote_requests` has a `public_insert_quote_requests` RLS policy allowing anonymous inserts
+- Use `useCity()` hook
+- Change headline to: **"Dumpster Rental in {city}, VA -- Transparent Pricing, No Surprises"**
 
+### 4. Update `src/pages/Index.tsx`
+
+- Use `useCity()` hook
+- Set `document.title` to: **"Dumpster Rental {city} | DumpsterRentals.AI"**
+
+## Testing
+
+- On the Lovable preview domain, you'll see "Northern Virginia" (the default) since it won't match any satellite domain
+- Once satellite domains are pointed to the deployed site, each will show its respective city name

@@ -52,7 +52,9 @@ const JobType = () => {
 
         <div className="rounded-xl bg-card border border-border p-8 md:p-10 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
           <h3 className="text-xl font-bold text-foreground">Not sure which option is right for you?</h3>
-          <Button className="text-primary-foreground font-bold px-8">Talk to Our AI</Button>
+          <Button className="text-primary-foreground font-bold px-8" asChild>
+            <a href="#ai-advisor">Talk to Our AI</a>
+          </Button>
         </div>
       </main>
       <Footer />

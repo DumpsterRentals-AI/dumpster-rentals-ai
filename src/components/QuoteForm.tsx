@@ -11,6 +11,7 @@ import {
 } from "@/components/ui/tooltip";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import AIProjectAdvisor from "@/components/AIProjectAdvisor";
 
 const wasteTypes = [
   { name: "General Waste", tip: "Household junk, furniture, appliances" },
@@ -104,7 +105,7 @@ const QuoteForm = () => {
     <div className="space-y-6">
       <div className="relative bg-card rounded-xl border border-border p-6 md:p-8 max-w-2xl mx-auto shadow-lg text-left">
         <h3 className="text-lg font-bold text-foreground underline underline-offset-4 mb-6">
-          Instant Quote &amp; Online Ordering
+          Instant Quote &amp; AI Project Plan
         </h3>
 
         <div className="mb-5">
@@ -225,6 +226,12 @@ const QuoteForm = () => {
           )}
         </div>
       )}
+
+      <AIProjectAdvisor
+        zipCode={zip}
+        wasteTypes={selected}
+        quoteOptions={result?.serviceable ? result.sizes : undefined}
+      />
     </div>
   );
 };

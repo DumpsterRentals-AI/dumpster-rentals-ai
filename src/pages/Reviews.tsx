@@ -4,11 +4,11 @@ import { Button } from "@/components/ui/button";
 import { Star } from "lucide-react";
 
 const reviews = [
-  { stars: 5, text: "Ordered online in minutes and the dumpster showed up the next morning. Easiest rental experience I've ever had.", name: "Jason M.", date: "Jan 12, 2025" },
+  { stars: 5, text: "The quote flow made it easy to understand sizing before I called to schedule. Easiest rental planning experience I've had.", name: "Jason M.", date: "Jan 12, 2025" },
   { stars: 5, text: "Great price for our kitchen remodel. No hidden fees and the driver placed it exactly where we needed it.", name: "Sarah T.", date: "Feb 3, 2025" },
   { stars: 4, text: "Solid service overall. Dumpster was clean and pickup was on time. Would use again for our next project.", name: "Mike R.", date: "Dec 18, 2024" },
   { stars: 5, text: "We've used them three times now for different job sites. Consistent pricing and reliable delivery every time.", name: "Carlos D.", date: "Mar 7, 2025" },
-  { stars: 5, text: "The AI quote tool was surprisingly accurate. Got a price in seconds and booked without even making a phone call.", name: "Emily W.", date: "Jan 28, 2025" },
+  { stars: 5, text: "The AI project plan helped me avoid picking a dumpster that was too small for a basement cleanout.", name: "Emily W.", date: "Jan 28, 2025" },
   { stars: 4, text: "Good value for a 20-yard. Only reason for 4 stars is I wish they had weekend delivery in my area.", name: "David L.", date: "Feb 15, 2025" },
   { stars: 5, text: "Needed a last-minute dumpster for a roofing job. They delivered same-day. Lifesaver.", name: "Tom H.", date: "Nov 5, 2024" },
   { stars: 5, text: "Transparent pricing is what sold me. The final bill matched the quote exactly — no surprises.", name: "Angela K.", date: "Mar 20, 2025" },

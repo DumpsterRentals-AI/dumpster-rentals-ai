@@ -207,8 +207,17 @@ const QuoteForm = () => {
                     Starting at ${Math.round(min_price)}
                   </span>
                   <Link
+                    to={`/book?zip=${zip}&size=${size_yards}&debris=${encodeURIComponent(
+                      selected.join(",")
+                    )}`}
+                    className="mt-2 inline-flex items-center justify-center rounded-md bg-primary px-4 py-1.5 text-sm font-bold transition-colors hover:bg-primary/90"
+                    style={{ color: "#111111" }}
+                  >
+                    Book Now
+                  </Link>
+                  <Link
                     to={`/dumpster-sizes/${size_yards}-yard`}
-                    className="text-sm text-primary hover:underline mt-1"
+                    className="text-xs text-primary hover:underline"
                   >
                     View Details →
                   </Link>

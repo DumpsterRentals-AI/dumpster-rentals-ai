@@ -77,7 +77,6 @@ const AIProjectAdvisor = ({ zipCode, wasteTypes, quoteOptions }: AIProjectAdviso
       setAdvisor(data);
     } catch {
       setAdvisor({ ...buildFallbackAdvisor(input), source: "offline" });
-      toast.info("Showing offline guidance. Deploy the AI Edge Function for live model output.");
     } finally {
       setLoading(false);
     }

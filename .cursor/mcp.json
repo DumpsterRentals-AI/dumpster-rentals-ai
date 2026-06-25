@@ -1,0 +1,7 @@
+{
+  "mcpServers": {
+    "supabase": {
+      "url": "https://mcp.supabase.com/mcp?project_ref=qlwrpflrgiwkftnewfva&features=database%2Cdevelopment%2Cdebugging%2Cfunctions%2Cstorage%2Cbranching"
+    }
+  }
+}

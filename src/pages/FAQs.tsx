@@ -10,7 +10,7 @@ const faqSections = [
       { q: "How do I get a quote?", a: "Simply enter your zip code and select your waste type on our homepage quote form. You'll receive an instant price based on your location and dumpster size — no phone calls or waiting required." },
       { q: "What does the price include?", a: "Our pricing includes delivery, pickup, a set rental period, and a specified weight allowance. There are no surprise charges — everything is outlined upfront before you confirm your order." },
       { q: "Are there any hidden fees?", a: "No. We pride ourselves on transparent pricing. The only additional charges would be for exceeding the included weight limit or extending your rental period beyond the standard timeframe." },
-      { q: "What are my payment options?", a: "We accept all major credit and debit cards. Payment is collected securely online at the time of booking." },
+      { q: "What are my payment options?", a: "Payment options are confirmed during scheduling. Online quote results help you estimate cost before support finalizes the order." },
     ],
   },
   {

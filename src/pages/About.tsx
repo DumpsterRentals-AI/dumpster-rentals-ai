@@ -5,16 +5,16 @@ import { Button } from "@/components/ui/button";
 import { Bot, Eye, Zap } from "lucide-react";
 
 const whyCards = [
-  { icon: Bot, title: "AI-Powered Pricing", desc: "No guesswork, no haggling. Our AI analyzes your project to deliver the most accurate price instantly." },
+  { icon: Bot, title: "AI Project Guidance", desc: "Our advisor turns project details into sizing guidance, safety flags, and practical next steps." },
   { icon: Eye, title: "Full Transparency", desc: "See exactly what you pay upfront. No hidden fees for fuel, delivery, or pickup — ever." },
   { icon: Zap, title: "Fast & Reliable", desc: "Same-day and next-day delivery available. We show up when we say we will." },
 ];
 
 const stats = [
-  { value: "10,000+", label: "Orders Completed" },
-  { value: "4.8/5", label: "Customer Rating" },
-  { value: "20+", label: "States Served" },
-  { value: "24/7", label: "Online Booking" },
+  { value: "13", label: "Local Domain Targets" },
+  { value: "6", label: "Waste Types" },
+  { value: "5", label: "Dumpster Sizes" },
+  { value: "AI", label: "Project Guidance" },
 ];
 
 const About = () => {
@@ -33,7 +33,7 @@ const About = () => {
           <div>
             <h2 className="text-xl font-bold text-primary mb-4">Our Story</h2>
             <p className="text-muted-foreground leading-relaxed">
-              We saw an industry stuck in the past — phone calls, unclear pricing, and hidden fees. So we built DumpsterRentals.ai to change that. Powered by AI, our platform delivers instant transparent quotes so you always know exactly what you're paying before you book.
+              We saw an industry stuck in the past — phone calls, unclear pricing, and hidden fees. So we built DumpsterRentals.ai to make quote discovery easier with transparent local pricing and AI-guided project planning before scheduling.
             </p>
           </div>
           <div className="bg-card border border-border rounded-xl aspect-video flex items-center justify-center">
@@ -73,7 +73,7 @@ const About = () => {
         {/* Mission */}
         <div className="text-center mb-20">
           <p className="text-xl md:text-2xl font-bold text-foreground leading-relaxed max-w-3xl mx-auto">
-            "Our mission is simple — make dumpster rental as easy as ordering anything else online."
+            "Our mission is simple — make dumpster planning clearer before you ever pick up the phone."
           </p>
         </div>
 
@@ -81,7 +81,7 @@ const About = () => {
         <div className="rounded-xl bg-card border border-border p-8 md:p-10 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
           <h3 className="text-xl font-bold text-foreground">Ready to experience the difference?</h3>
           <a href="/#sizes">
-            <Button className="text-primary-foreground font-bold px-8">Get AI Quote</Button>
+            <Button className="text-primary-foreground font-bold px-8">Start AI-Guided Quote</Button>
           </a>
         </div>
 

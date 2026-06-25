@@ -4,13 +4,13 @@ import { Card, CardContent } from "@/components/ui/card";
 const features = [
 {
   icon: Bot,
-  title: "AI-Powered Quotes",
-  desc: "Our intelligent pricing engine analyzes your project details to deliver the most accurate quote instantly. No waiting, no guesswork."
+  title: "AI Project Advisor",
+  desc: "Turn your debris type, zip code, timeline, and notes into practical size guidance, disposal alerts, and next steps."
 },
 {
   icon: CalendarCheck,
-  title: "Instant Online Booking",
-  desc: "Book your dumpster in under 60 seconds. Choose your size, schedule delivery, and you're done — all from your phone or computer."
+  title: "Fast Quote Handoff",
+  desc: "Check serviceability and local starting prices online, then send the details to support to finish scheduling."
 },
 {
   icon: DollarSign,

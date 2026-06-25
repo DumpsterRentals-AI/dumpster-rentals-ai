@@ -5,8 +5,8 @@ import { Menu, Mail } from "lucide-react";
 import { business } from "@/config/business";
 
 const navLinks = [
-  { label: "Dumpster Sizes", href: "#sizes" },
-  { label: "Job Type", href: "#how-it-works" },
+  { label: "Dumpster Sizes", href: "/dumpster-sizes" },
+  { label: "Job Type", href: "/job-type" },
   { label: "FAQs", href: "/faqs" },
   { label: "Contact", href: "/contact" },
 ];
@@ -35,8 +35,8 @@ const Navbar = () => {
         </nav>
 
         <div className="hidden md:flex items-center gap-3">
-          <Button variant="outline" size="sm">
-            Current Customers
+          <Button variant="outline" size="sm" asChild>
+            <a href="/contact">Get Support</a>
           </Button>
           <Button size="sm" className="gap-2" asChild>
             <a href={`mailto:${business.mailto}`}>
@@ -66,8 +66,10 @@ const Navbar = () => {
                   {link.label}
                 </a>
               ))}
-              <Button variant="outline" className="mt-4">
-                Current Customers
+              <Button variant="outline" className="mt-4" asChild>
+                <a href="/contact" onClick={() => setOpen(false)}>
+                  Get Support
+                </a>
               </Button>
               <Button className="gap-2" asChild>
                 <a href={`mailto:${business.mailto}`}>

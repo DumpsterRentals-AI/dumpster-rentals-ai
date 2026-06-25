@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import QuoteForm from "@/components/QuoteForm";
@@ -6,19 +7,19 @@ import { Home, Store, HardHat, Building2 } from "lucide-react";
 
 const jobTypes = [
   {
-    icon: Home, title: "Residential",
+    icon: Home, title: "Residential", project: "residential",
     desc: "Perfect for home cleanouts, garage purges, and estate cleanups. Easy online booking with next-day delivery available.",
   },
   {
-    icon: Store, title: "Commercial",
+    icon: Store, title: "Commercial", project: "commercial",
     desc: "Flexible scheduling and multiple dumpster options for businesses, retail, and office cleanouts.",
   },
   {
-    icon: HardHat, title: "Construction",
+    icon: HardHat, title: "Construction", project: "construction",
     desc: "Heavy-duty dumpsters built for construction debris, concrete, and demolition waste.",
   },
   {
-    icon: Building2, title: "Roofing",
+    icon: Building2, title: "Roofing", project: "roofing",
     desc: "Specialized dumpsters for shingle removal and roofing projects. Weight limits designed for heavy roofing materials.",
   },
 ];
@@ -41,7 +42,9 @@ const JobType = () => {
               </div>
               <h3 className="text-xl font-bold text-foreground mb-2">{job.title}</h3>
               <p className="text-muted-foreground text-sm leading-relaxed flex-1 mb-6">{job.desc}</p>
-              <Button className="w-full text-primary-foreground font-bold">Get a Quote</Button>
+              <Link to={`/book?project=${job.project}`} className="w-full">
+                <Button className="w-full text-primary-foreground font-bold">Book Now</Button>
+              </Link>
             </div>
           ))}
         </div>
@@ -52,7 +55,9 @@ const JobType = () => {
 
         <div className="rounded-xl bg-card border border-border p-8 md:p-10 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
           <h3 className="text-xl font-bold text-foreground">Not sure which option is right for you?</h3>
-          <Button className="text-primary-foreground font-bold px-8">Talk to Our AI</Button>
+          <Button className="text-primary-foreground font-bold px-8" asChild>
+            <a href="#ai-advisor">Talk to Our AI</a>
+          </Button>
         </div>
       </main>
       <Footer />

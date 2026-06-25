@@ -6,21 +6,21 @@ import { Star, ChevronLeft, ChevronRight } from "lucide-react";
 const reviews = [
 {
   name: "Sarah M.",
-  location: "Dallas, TX",
+  location: "Leesburg, VA",
   rating: 5,
-  text: "Easiest dumpster rental I've ever booked. The AI quote was spot-on, and there were zero hidden fees. Will definitely use again!"
+  text: "The AI plan helped me pick a realistic size before I called. Clear pricing and no guesswork."
 },
 {
   name: "James T.",
-  location: "Atlanta, GA",
+  location: "Fairfax, VA",
   rating: 5,
   text: "I compared prices from 3 other companies and DumpsterRentals.ai beat them all. Plus, delivery was right on time. Highly recommend."
 },
 {
   name: "Linda K.",
-  location: "Phoenix, AZ",
+  location: "Reston, VA",
   rating: 4,
-  text: "Great service and transparent pricing. The online booking was super simple. Only wish they had more size options for tiny cleanouts."
+  text: "Great service and transparent pricing. The project guidance was simple and useful."
 }];
 
 

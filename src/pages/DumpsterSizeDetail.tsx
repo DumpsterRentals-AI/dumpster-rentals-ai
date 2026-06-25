@@ -146,6 +146,13 @@ const DumpsterSizeDetail = () => {
           </div>
         </div>
 
+        {/* Book CTA */}
+        <div className="flex justify-center mb-12">
+          <Link to={`/book?size=${data.yard}`}>
+            <Button className="font-bold px-10 py-6 text-base">Book This Size</Button>
+          </Link>
+        </div>
+
         {/* Description */}
         <p className="text-muted-foreground text-center max-w-2xl mx-auto mb-12 leading-relaxed">{data.desc}</p>
 

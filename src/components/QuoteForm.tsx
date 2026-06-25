@@ -14,6 +14,7 @@ import { business } from "@/config/business";
 import { mapWasteTypesToDb } from "@/lib/debris-types";
 import { getZipPricing } from "@/lib/quote-pricing";
 import { toast } from "sonner";
+import AIProjectAdvisor from "@/components/AIProjectAdvisor";
 
 const wasteTypes = [
   { name: "General Waste", tip: "Household junk, furniture, appliances" },
@@ -100,7 +101,7 @@ const QuoteForm = () => {
     <div className="space-y-6">
       <div className="relative bg-card rounded-xl border border-border p-6 md:p-8 max-w-2xl mx-auto shadow-lg text-left">
         <h3 className="text-lg font-bold text-foreground underline underline-offset-4 mb-6">
-          Instant Quote &amp; Online Ordering
+          Instant Quote &amp; AI Project Plan
         </h3>
 
         <div className="mb-5">
@@ -206,8 +207,17 @@ const QuoteForm = () => {
                     Starting at ${Math.round(min_price)}
                   </span>
                   <Link
+                    to={`/book?zip=${zip}&size=${size_yards}&debris=${encodeURIComponent(
+                      selected.join(",")
+                    )}`}
+                    className="mt-2 inline-flex items-center justify-center rounded-md bg-primary px-4 py-1.5 text-sm font-bold transition-colors hover:bg-primary/90"
+                    style={{ color: "#111111" }}
+                  >
+                    Book Now
+                  </Link>
+                  <Link
                     to={`/dumpster-sizes/${size_yards}-yard`}
-                    className="text-sm text-primary hover:underline mt-1"
+                    className="text-xs text-primary hover:underline"
                   >
                     View Details →
                   </Link>
@@ -225,6 +235,12 @@ const QuoteForm = () => {
           )}
         </div>
       )}
+
+      <AIProjectAdvisor
+        zipCode={zip}
+        wasteTypes={selected}
+        quoteOptions={result?.serviceable ? result.sizes : undefined}
+      />
     </div>
   );
 };

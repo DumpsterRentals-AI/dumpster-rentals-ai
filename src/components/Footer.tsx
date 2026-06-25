@@ -1,3 +1,5 @@
+import { business } from "@/config/business";
+
 const Footer = () => {
   return (
     <footer id="contact" className="bg-footer-bg py-12">
@@ -26,8 +28,12 @@ const Footer = () => {
           </div>
           <div className="text-primary">
             <h4 className="font-semibold mb-3 text-primary">Contact Us</h4>
-            <p className="text-sm">Phone: (888) 555-1234</p>
-            <p className="text-sm">Email: info@dumpsterrentals.ai</p>
+            <p className="text-sm">
+              Email:{" "}
+              <a href={`mailto:${business.mailto}`} className="hover:underline">
+                {business.email}
+              </a>
+            </p>
           </div>
         </div>
         <div className="border-t border-border mt-8 pt-6 text-center text-sm text-secondary-foreground">

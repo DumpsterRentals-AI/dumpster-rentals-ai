@@ -10,6 +10,8 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { supabase } from "@/integrations/supabase/client";
+import { business } from "@/config/business";
+import { mapWasteTypesToDb } from "@/lib/debris-types";
 import { toast } from "sonner";
 
 const wasteTypes = [
@@ -68,20 +70,33 @@ const QuoteForm = () => {
       if (!serviceData || serviceData.length === 0) {
         setResult({ serviceable: false });
       } else {
-        // Get pricing
-        const { data: pricingData } = await supabase
+        const dbDebrisTypes = mapWasteTypesToDb(selected);
+
+        const { data: filteredPricing } = await supabase
           .from("pricing_public")
           .select("size_yards, sell_price")
           .eq("zip_code", zip)
+          .in("debris_type", dbDebrisTypes)
           .order("size_yards", { ascending: true });
 
-        // Group by size_yards and get min price
+        let pricingData = filteredPricing;
+
+        if (!pricingData?.length) {
+          const { data: fallbackPricing } = await supabase
+            .from("pricing_public")
+            .select("size_yards, sell_price")
+            .eq("zip_code", zip)
+            .order("size_yards", { ascending: true });
+          pricingData = fallbackPricing;
+        }
+
         const sizeMap = new Map<number, number>();
         pricingData?.forEach((row) => {
           if (row.size_yards != null && row.sell_price != null) {
+            const price = Number(row.sell_price);
             const current = sizeMap.get(row.size_yards);
-            if (current === undefined || row.sell_price < current) {
-              sizeMap.set(row.size_yards, row.sell_price);
+            if (current === undefined || price < current) {
+              sizeMap.set(row.size_yards, price);
             }
           }
         });
@@ -172,13 +187,9 @@ const QuoteForm = () => {
             Sorry, we don't service your area yet
           </h4>
           <p className="text-muted-foreground text-sm">
-            Give us a call at{" "}
-            <a href="tel:8885551234" className="text-primary hover:underline font-medium">
-              (888) 555-1234
-            </a>{" "}
-            or email{" "}
-            <a href="mailto:support@dumpsterrentals.ai" className="text-primary hover:underline font-medium">
-              support@dumpsterrentals.ai
+            Email us at{" "}
+            <a href={`mailto:${business.mailto}`} className="text-primary hover:underline font-medium">
+              {business.email}
             </a>{" "}
             and we'll do our best to help.
           </p>
@@ -217,10 +228,11 @@ const QuoteForm = () => {
             </div>
           ) : (
             <p className="text-muted-foreground text-sm">
-              No pricing available for this zip code yet. Please call us at{" "}
-              <a href="tel:8885551234" className="text-primary hover:underline font-medium">
-                (888) 555-1234
-              </a>.
+              No pricing available for this zip code yet. Email us at{" "}
+              <a href={`mailto:${business.mailto}`} className="text-primary hover:underline font-medium">
+                {business.email}
+              </a>{" "}
+              for a custom quote.
             </p>
           )}
         </div>

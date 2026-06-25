@@ -1,4 +1,5 @@
 import { useCity } from "@/context/CityContext";
+import { business } from "@/config/business";
 
 const LocalBusinessSchema = () => {
   const { city, state } = useCity();
@@ -9,8 +10,7 @@ const LocalBusinessSchema = () => {
     name: "DumpsterRentals.AI",
     description: `Affordable dumpster rental services in ${city}, ${state}. Transparent pricing, no hidden fees, and fast delivery.`,
     url: typeof window !== "undefined" ? window.location.origin : "https://dumpsterrentals.ai",
-    telephone: "(888) 555-1234",
-    email: "support@dumpsterrentals.ai",
+    email: business.email,
     address: {
       "@type": "PostalAddress",
       addressLocality: city,

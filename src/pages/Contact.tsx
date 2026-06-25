@@ -5,8 +5,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Phone, Mail, Clock, Loader2, CheckCircle } from "lucide-react";
+import { Mail, Clock, Loader2, CheckCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+import { business } from "@/config/business";
 import { toast } from "sonner";
 
 const Contact = () => {
@@ -58,28 +59,23 @@ const Contact = () => {
         <div className="grid md:grid-cols-2 gap-12 mb-16">
           <div className="space-y-6">
             <div className="flex items-start gap-4">
-              <Phone className="h-5 w-5 text-primary mt-0.5 shrink-0" />
-              <div>
-                <p className="font-semibold text-foreground">Phone</p>
-                <p className="text-muted-foreground">(888) 555-1234</p>
-              </div>
-            </div>
-            <div className="flex items-start gap-4">
               <Mail className="h-5 w-5 text-primary mt-0.5 shrink-0" />
               <div>
                 <p className="font-semibold text-foreground">Email</p>
-                <p className="text-muted-foreground">support@dumpsterrentals.ai</p>
+                <a href={`mailto:${business.mailto}`} className="text-muted-foreground hover:text-primary hover:underline">
+                  {business.email}
+                </a>
               </div>
             </div>
             <div className="flex items-start gap-4">
               <Clock className="h-5 w-5 text-primary mt-0.5 shrink-0" />
               <div>
                 <p className="font-semibold text-foreground">Hours</p>
-                <p className="text-muted-foreground">Mon–Fri 7am–7pm, Sat 8am–5pm</p>
+                <p className="text-muted-foreground">{business.hours}</p>
               </div>
             </div>
             <p className="text-sm text-muted-foreground border-l-2 border-primary pl-4 mt-4">
-              Need immediate help? Call us for same-day service availability.
+              Need immediate help? Email us for same-day service availability.
             </p>
           </div>
 

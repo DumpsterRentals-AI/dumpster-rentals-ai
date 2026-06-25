@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
-import { Menu, Phone } from "lucide-react";
+import { Menu, Mail } from "lucide-react";
+import { business } from "@/config/business";
 
 const navLinks = [
   { label: "Dumpster Sizes", href: "#sizes" },
@@ -37,9 +38,11 @@ const Navbar = () => {
           <Button variant="outline" size="sm">
             Current Customers
           </Button>
-          <Button size="sm" className="gap-2">
-            <Phone className="h-4 w-4" />
-            (888) 555-1234
+          <Button size="sm" className="gap-2" asChild>
+            <a href={`mailto:${business.mailto}`}>
+              <Mail className="h-4 w-4" />
+              {business.email}
+            </a>
           </Button>
         </div>
 
@@ -66,9 +69,11 @@ const Navbar = () => {
               <Button variant="outline" className="mt-4">
                 Current Customers
               </Button>
-              <Button className="gap-2">
-                <Phone className="h-4 w-4" />
-                (888) 555-1234
+              <Button className="gap-2" asChild>
+                <a href={`mailto:${business.mailto}`}>
+                  <Mail className="h-4 w-4" />
+                  {business.email}
+                </a>
               </Button>
             </nav>
           </SheetContent>

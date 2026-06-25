@@ -31,4 +31,6 @@ If `OPENAI_API_KEY` is not configured, the function returns deterministic rules-
 
 ## Deployment
 
-Publish the frontend through Lovable or any Vite-compatible static host. Deploy the Supabase Edge Function separately before relying on live model output.
+The current live site is available at https://dumpsterrentalsai.vercel.app/.
+
+Publish the frontend through Lovable, Vercel, or any Vite-compatible static host. Deploy the Supabase Edge Function separately before relying on live model output.

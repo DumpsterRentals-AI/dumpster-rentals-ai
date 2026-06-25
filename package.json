@@ -10,7 +10,10 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "agentcash:setup": "npm --prefix agentcash-proxy run setup:env",
+    "agentcash:dev": "npm --prefix agentcash-proxy run dev",
+    "agentcash:build": "npm --prefix agentcash-proxy run build"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

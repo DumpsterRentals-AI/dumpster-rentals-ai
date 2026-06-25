@@ -1,0 +1,26 @@
+{
+  "name": "agentcash-proxy",
+  "version": "0.1.0",
+  "private": true,
+  "description": "AgentCash payable proxy for the dumpster advisor API",
+  "scripts": {
+    "dev": "next dev -p 3001",
+    "build": "next build",
+    "start": "next start -p 3001",
+    "typecheck": "tsc --noEmit",
+    "setup:env": "node ./scripts/setup-agentcash-env.mjs"
+  },
+  "dependencies": {
+    "@agentcash/router": "^1.11.0",
+    "next": "^16.2.9",
+    "react": "^19.2.7",
+    "react-dom": "^19.2.7",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.1",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
+    "typescript": "^5.9.3"
+  }
+}

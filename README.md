@@ -34,3 +34,20 @@ If `OPENAI_API_KEY` is not configured, the function returns deterministic rules-
 The current live site is available at https://dumpsterrentalsai.vercel.app/.
 
 Publish the frontend through Lovable, Vercel, or any Vite-compatible static host. Deploy the Supabase Edge Function separately before relying on live model output.
+
+## AgentCash payable API proxy
+
+This repo now includes `agentcash-proxy/`, a thin Next.js proxy that wraps the existing advisor API with x402/MPP payments and discovery.
+
+Quickstart:
+
+- `npm run agentcash:setup` (generates `agentcash-proxy/.env.local`)
+- Fill in `CDP_API_KEY_ID` and `CDP_API_KEY_SECRET` in `agentcash-proxy/.env.local`
+- `npm run agentcash:dev`
+
+Key endpoints (proxy origin):
+
+- `POST /api/project-advice` (paid)
+- `GET /openapi.json` (AgentCash discovery)
+- `GET /.well-known/x402`
+- `GET /llms.txt`

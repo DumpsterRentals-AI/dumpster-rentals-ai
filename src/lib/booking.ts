@@ -141,7 +141,6 @@ export async function submitBooking(s: BookingSubmission): Promise<OrderResult> 
     customer_name: s.customerName,
     customer_phone: s.customerPhone,
     customer_email: s.customerEmail || null,
-    source: "website",
   });
   if (quoteError) throw quoteError;
 

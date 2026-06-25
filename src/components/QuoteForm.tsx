@@ -10,6 +10,9 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { supabase } from "@/integrations/supabase/client";
+import { business } from "@/config/business";
+import { mapWasteTypesToDb } from "@/lib/debris-types";
+import { getZipPricing } from "@/lib/quote-pricing";
 import { toast } from "sonner";
 import AIProjectAdvisor from "@/components/AIProjectAdvisor";
 
@@ -25,6 +28,9 @@ const wasteTypes = [
 type QuoteResult = {
   serviceable: boolean;
   sizes?: Array<{ size_yards: number; min_price: number }>;
+  estimated?: boolean;
+  pricingZip?: string;
+  referenceCity?: string;
 } | null;
 
 const QuoteForm = () => {
@@ -69,30 +75,20 @@ const QuoteForm = () => {
       if (!serviceData || serviceData.length === 0) {
         setResult({ serviceable: false });
       } else {
-        // Get pricing
-        const { data: pricingData } = await supabase
-          .from("pricing_public")
-          .select("size_yards, sell_price")
-          .eq("zip_code", zip)
-          .order("size_yards", { ascending: true });
+        const dbDebrisTypes = mapWasteTypesToDb(selected);
+        const pricing = await getZipPricing(zip, dbDebrisTypes);
 
-        // Group by size_yards and get min price
-        const sizeMap = new Map<number, number>();
-        pricingData?.forEach((row) => {
-          if (row.size_yards != null && row.sell_price != null) {
-            const current = sizeMap.get(row.size_yards);
-            if (current === undefined || row.sell_price < current) {
-              sizeMap.set(row.size_yards, row.sell_price);
-            }
-          }
-        });
-
-        const sizes = Array.from(sizeMap.entries()).map(([size_yards, min_price]) => ({
-          size_yards,
-          min_price,
-        }));
-
-        setResult({ serviceable: true, sizes });
+        if (!pricing) {
+          setResult({ serviceable: true, sizes: [] });
+        } else {
+          setResult({
+            serviceable: true,
+            sizes: pricing.sizes,
+            estimated: pricing.estimated,
+            pricingZip: pricing.pricingZip,
+            referenceCity: pricing.referenceCity,
+          });
+        }
       }
     } catch {
       toast.error("Something went wrong. Please try again.");
@@ -173,13 +169,9 @@ const QuoteForm = () => {
             Sorry, we don't service your area yet
           </h4>
           <p className="text-muted-foreground text-sm">
-            Give us a call at{" "}
-            <a href="tel:8885551234" className="text-primary hover:underline font-medium">
-              (888) 555-1234
-            </a>{" "}
-            or email{" "}
-            <a href="mailto:support@dumpsterrentals.ai" className="text-primary hover:underline font-medium">
-              support@dumpsterrentals.ai
+            Email us at{" "}
+            <a href={`mailto:${business.mailto}`} className="text-primary hover:underline font-medium">
+              {business.email}
             </a>{" "}
             and we'll do our best to help.
           </p>
@@ -194,6 +186,13 @@ const QuoteForm = () => {
               Available Dumpster Sizes in {zip}
             </h4>
           </div>
+          {result.estimated && result.pricingZip && (
+            <p className="text-sm text-muted-foreground mb-4">
+              Prices estimated from nearby zip {result.pricingZip}
+              {result.referenceCity ? ` (${result.referenceCity})` : ""}. Final price may vary
+              slightly for your location.
+            </p>
+          )}
           {result.sizes && result.sizes.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {result.sizes.map(({ size_yards, min_price }) => (
@@ -227,10 +226,11 @@ const QuoteForm = () => {
             </div>
           ) : (
             <p className="text-muted-foreground text-sm">
-              No pricing available for this zip code yet. Please call us at{" "}
-              <a href="tel:8885551234" className="text-primary hover:underline font-medium">
-                (888) 555-1234
-              </a>.
+              No pricing available for this zip code yet. Email us at{" "}
+              <a href={`mailto:${business.mailto}`} className="text-primary hover:underline font-medium">
+                {business.email}
+              </a>{" "}
+              for a custom quote.
             </p>
           )}
         </div>

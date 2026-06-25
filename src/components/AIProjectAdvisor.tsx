@@ -21,6 +21,8 @@ type AIProjectAdvisorProps = {
   zipCode: string;
   wasteTypes: string[];
   quoteOptions?: QuoteOption[];
+  selectedSize?: number | null;
+  onSelectSize?: (sizeYards: number, estimatedPrice?: number) => void;
 };
 
 const projectTypes = [
@@ -40,7 +42,7 @@ const timelines = [
 
 const hasReadyInputs = (zipCode: string, wasteTypes: string[]) => /^\d{5}$/.test(zipCode) && wasteTypes.length > 0;
 
-const AIProjectAdvisor = ({ zipCode, wasteTypes, quoteOptions }: AIProjectAdvisorProps) => {
+const AIProjectAdvisor = ({ zipCode, wasteTypes, quoteOptions, selectedSize, onSelectSize }: AIProjectAdvisorProps) => {
   const [projectType, setProjectType] = useState("cleanout");
   const [timeline, setTimeline] = useState("this-week");
   const [projectNotes, setProjectNotes] = useState("");
@@ -172,6 +174,16 @@ const AIProjectAdvisor = ({ zipCode, wasteTypes, quoteOptions }: AIProjectAdviso
                     )}
                   </div>
                   <p className="text-sm text-muted-foreground">{size.rationale}</p>
+                  {onSelectSize && (
+                    <Button
+                      size="sm"
+                      variant={selectedSize === size.sizeYards ? "default" : "outline"}
+                      className={`mt-3 ${selectedSize === size.sizeYards ? "text-primary-foreground" : ""}`}
+                      onClick={() => onSelectSize(size.sizeYards, size.estimatedPrice)}
+                    >
+                      {selectedSize === size.sizeYards ? "Using this size" : "Use this size"}
+                    </Button>
+                  )}
                 </div>
               ))}
             </div>

@@ -2,7 +2,9 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
-import { HelpCircle, Loader2, CheckCircle, XCircle } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { HelpCircle, Loader2, CheckCircle, XCircle, ArrowRight, ShieldCheck } from "lucide-react";
 import {
   Tooltip,
   TooltipContent,
@@ -12,6 +14,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import AIProjectAdvisor from "@/components/AIProjectAdvisor";
+import { buildCheckoutRequestMessage, isCheckoutRequestReady } from "@/lib/checkoutRequest";
 
 const wasteTypes = [
   { name: "General Waste", tip: "Household junk, furniture, appliances" },
@@ -27,11 +30,23 @@ type QuoteResult = {
   sizes?: Array<{ size_yards: number; min_price: number }>;
 } | null;
 
+const fallbackSizes = [10, 15, 20, 30, 40].map((size_yards) => ({ size_yards, min_price: undefined }));
+
 const QuoteForm = () => {
   const [selected, setSelected] = useState<string[]>([]);
   const [zip, setZip] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<QuoteResult>(null);
+  const [selectedSize, setSelectedSize] = useState<number | null>(null);
+  const [selectedPrice, setSelectedPrice] = useState<number | undefined>();
+  const [customerName, setCustomerName] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
+  const [customerPhone, setCustomerPhone] = useState("");
+  const [address, setAddress] = useState("");
+  const [deliveryDate, setDeliveryDate] = useState("");
+  const [placementNotes, setPlacementNotes] = useState("");
+  const [checkoutLoading, setCheckoutLoading] = useState(false);
+  const [checkoutSubmitted, setCheckoutSubmitted] = useState(false);
 
   const toggle = (type: string) => {
     setSelected((prev) =>
@@ -51,6 +66,9 @@ const QuoteForm = () => {
 
     setLoading(true);
     setResult(null);
+    setSelectedSize(null);
+    setSelectedPrice(undefined);
+    setCheckoutSubmitted(false);
 
     try {
       // Insert quote request
@@ -101,12 +119,104 @@ const QuoteForm = () => {
     }
   };
 
+  const availableSizes = result?.serviceable ? (result.sizes?.length ? result.sizes : fallbackSizes) : [];
+  const quoteReady = Boolean(result?.serviceable);
+
+  const handleSelectSize = (size_yards: number, min_price?: number) => {
+    setSelectedSize(size_yards);
+    setSelectedPrice(min_price);
+    setCheckoutSubmitted(false);
+  };
+
+  const handleCheckoutSubmit = async () => {
+    const request = {
+      customerName,
+      customerEmail,
+      customerPhone,
+      address,
+      deliveryDate,
+      placementNotes,
+      zipCode: zip,
+      wasteTypes: selected,
+      sizeYards: selectedSize ?? undefined,
+      quotedPrice: selectedPrice,
+      projectType: "checkout-request",
+    };
+
+    if (!selectedSize) {
+      toast.error("Choose a dumpster size before checkout.");
+      return;
+    }
+
+    if (!isCheckoutRequestReady(request)) {
+      toast.error("Please complete the required checkout fields.");
+      return;
+    }
+
+    setCheckoutLoading(true);
+
+    try {
+      const message = buildCheckoutRequestMessage(request);
+
+      const { error: quoteError } = await supabase.from("quote_requests").insert({
+        zip_code: zip,
+        debris_type: selected.join(", "),
+        customer_name: customerName.trim(),
+        customer_email: customerEmail.trim(),
+        customer_phone: customerPhone.trim(),
+        size_yards: selectedSize,
+        quoted_price: selectedPrice ?? null,
+        project_type: "checkout-request",
+        converted: false,
+      });
+
+      if (quoteError) {
+        throw quoteError;
+      }
+
+      const { error: contactError } = await supabase.from("contact_submissions").insert({
+        first_name: customerName.trim(),
+        email: customerEmail.trim(),
+        phone: customerPhone.trim(),
+        subject: "checkout-request",
+        message,
+      });
+
+      if (contactError) {
+        throw contactError;
+      }
+
+      setCheckoutSubmitted(true);
+      toast.success("Checkout request sent. We will confirm availability shortly.");
+    } catch {
+      toast.error("We could not send your checkout request. Please call us instead.");
+    } finally {
+      setCheckoutLoading(false);
+    }
+  };
+
   return (
-    <div className="space-y-6">
+    <div id="quote" className="space-y-6">
+      <div className="max-w-2xl mx-auto grid grid-cols-3 gap-2 text-left">
+        {[
+          { label: "Quote", active: true },
+          { label: "AI Plan", active: quoteReady },
+          { label: "Checkout", active: Boolean(selectedSize) },
+        ].map((step, index) => (
+          <div key={step.label} className={`rounded-lg border p-3 ${step.active ? "border-primary bg-primary/10" : "border-border bg-card"}`}>
+            <p className="text-xs font-bold text-primary">Step {index + 1}</p>
+            <p className="text-sm font-semibold text-foreground">{step.label}</p>
+          </div>
+        ))}
+      </div>
+
       <div className="relative bg-card rounded-xl border border-border p-6 md:p-8 max-w-2xl mx-auto shadow-lg text-left">
         <h3 className="text-lg font-bold text-foreground underline underline-offset-4 mb-6">
-          Instant Quote &amp; AI Project Plan
+          Start with 2 quick details
         </h3>
+        <p className="text-sm text-muted-foreground mb-6">
+          Select what you are tossing and enter the delivery zip. We will show available sizes and unlock checkout.
+        </p>
 
         <div className="mb-5">
           <span className="text-xs font-bold tracking-wide text-foreground uppercase">
@@ -160,7 +270,7 @@ const QuoteForm = () => {
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
           ) : (
-            "Get a Quote"
+            "See Sizes"
           )}
         </button>
       </div>
@@ -199,7 +309,9 @@ const QuoteForm = () => {
               {result.sizes.map(({ size_yards, min_price }) => (
                 <div
                   key={size_yards}
-                  className="bg-background border border-border rounded-lg p-4 flex flex-col items-center gap-2"
+                  className={`bg-background border rounded-lg p-4 flex flex-col items-center gap-2 ${
+                    selectedSize === size_yards ? "border-primary ring-2 ring-primary/30" : "border-border"
+                  }`}
                 >
                   <span className="text-2xl font-bold text-foreground">
                     {size_yards} Yard
@@ -207,6 +319,13 @@ const QuoteForm = () => {
                   <span className="text-primary font-semibold">
                     Starting at ${Math.round(min_price)}
                   </span>
+                  <Button
+                    size="sm"
+                    className="w-full text-primary-foreground"
+                    onClick={() => handleSelectSize(size_yards, min_price)}
+                  >
+                    {selectedSize === size_yards ? "Selected" : "Choose Size"}
+                  </Button>
                   <Link
                     to={`/dumpster-sizes/${size_yards}-yard`}
                     className="text-sm text-primary hover:underline mt-1"
@@ -217,12 +336,23 @@ const QuoteForm = () => {
               ))}
             </div>
           ) : (
-            <p className="text-muted-foreground text-sm">
-              No pricing available for this zip code yet. Please call us at{" "}
-              <a href="tel:8885551234" className="text-primary hover:underline font-medium">
-                (888) 555-1234
-              </a>.
-            </p>
+            <div className="space-y-4">
+              <p className="text-muted-foreground text-sm">
+                No live pricing is available for this zip yet. Choose a likely size to continue and we will confirm price before payment.
+              </p>
+              <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                {fallbackSizes.map(({ size_yards }) => (
+                  <Button
+                    key={size_yards}
+                    variant={selectedSize === size_yards ? "default" : "outline"}
+                    className={selectedSize === size_yards ? "text-primary-foreground" : ""}
+                    onClick={() => handleSelectSize(size_yards)}
+                  >
+                    {size_yards} Yard
+                  </Button>
+                ))}
+              </div>
+            </div>
           )}
         </div>
       )}
@@ -231,7 +361,79 @@ const QuoteForm = () => {
         zipCode={zip}
         wasteTypes={selected}
         quoteOptions={result?.serviceable ? result.sizes : undefined}
+        selectedSize={selectedSize}
+        onSelectSize={handleSelectSize}
       />
+
+      <div id="checkout" className="bg-card rounded-xl border border-border p-6 md:p-8 max-w-2xl mx-auto shadow-lg text-left">
+        <div className="flex items-start gap-3 mb-5">
+          <div className="h-10 w-10 rounded-full bg-primary/15 flex items-center justify-center shrink-0">
+            <ShieldCheck className="h-5 w-5 text-primary" />
+          </div>
+          <div>
+            <p className="text-xs font-bold tracking-wide text-primary uppercase">Simple Checkout</p>
+            <h3 className="text-xl font-bold text-foreground">Reserve your spot</h3>
+            <p className="text-sm text-muted-foreground mt-1">
+              No payment is collected here. Send the request and support confirms availability, final price, and payment link.
+            </p>
+          </div>
+        </div>
+
+        {selectedSize ? (
+          <div className="rounded-lg bg-background border border-primary/30 p-4 mb-5">
+            <p className="text-sm text-muted-foreground">Selected dumpster</p>
+            <p className="text-2xl font-bold text-foreground">
+              {selectedSize}-yard {typeof selectedPrice === "number" ? `• starts at $${Math.round(selectedPrice)}` : "• price confirmation needed"}
+            </p>
+          </div>
+        ) : (
+          <div className="rounded-lg bg-background border border-border p-4 mb-5">
+            <p className="text-sm text-muted-foreground">Choose a dumpster size above to unlock checkout.</p>
+          </div>
+        )}
+
+        {checkoutSubmitted ? (
+          <div className="rounded-lg bg-primary/10 border border-primary/30 p-5 text-center">
+            <CheckCircle className="h-10 w-10 text-primary mx-auto mb-3" />
+            <h4 className="font-bold text-foreground mb-1">Request received</h4>
+            <p className="text-sm text-muted-foreground">
+              We will confirm availability, final price, and payment details shortly.
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-4">
+            <div className="grid sm:grid-cols-2 gap-4">
+              <Input placeholder="Full name" value={customerName} onChange={(event) => setCustomerName(event.target.value)} />
+              <Input placeholder="Phone" type="tel" value={customerPhone} onChange={(event) => setCustomerPhone(event.target.value)} />
+            </div>
+            <Input placeholder="Email" type="email" value={customerEmail} onChange={(event) => setCustomerEmail(event.target.value)} />
+            <Input placeholder="Delivery address" value={address} onChange={(event) => setAddress(event.target.value)} />
+            <div>
+              <label className="text-xs font-bold uppercase text-foreground block mb-2">
+                Preferred delivery date
+              </label>
+              <Input
+                placeholder="Example: June 27, 2026"
+                value={deliveryDate}
+                onChange={(event) => setDeliveryDate(event.target.value)}
+              />
+            </div>
+            <Textarea
+              placeholder="Placement notes: driveway, street, gate code, timing needs..."
+              value={placementNotes}
+              onChange={(event) => setPlacementNotes(event.target.value)}
+            />
+            <Button
+              onClick={handleCheckoutSubmit}
+              disabled={!selectedSize || checkoutLoading}
+              className="w-full text-primary-foreground font-bold"
+            >
+              {checkoutLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <ArrowRight className="h-4 w-4" />}
+              Send Checkout Request
+            </Button>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

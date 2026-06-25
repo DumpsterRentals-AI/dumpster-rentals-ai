@@ -4,18 +4,18 @@ import { Card, CardContent } from "@/components/ui/card";
 const features = [
 {
   icon: Bot,
-  title: "AI Project Advisor",
-  desc: "Turn your debris type, zip code, timeline, and notes into practical size guidance, disposal alerts, and next steps."
+  title: "Guided in One Flow",
+  desc: "Start with debris and zip code, then move straight into AI guidance, size selection, and checkout request."
 },
 {
   icon: CalendarCheck,
-  title: "Fast Quote Handoff",
-  desc: "Check serviceability and local starting prices online, then send the details to support to finish scheduling."
+  title: "Fewer Decisions",
+  desc: "Recommended sizes, project notes, delivery timing, and placement details stay together so customers do not repeat themselves."
 },
 {
   icon: DollarSign,
-  title: "Transparent Flat-Rate Pricing",
-  desc: "What you see is what you pay. Our flat-rate pricing means no surprise fees for fuel, delivery, or pickup — ever."
+  title: "Clear Payment Handoff",
+  desc: "The checkout request explains when pricing is confirmed and avoids collecting payment before availability is verified."
 }];
 
 

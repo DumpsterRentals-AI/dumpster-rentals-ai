@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { getZipPricing } from "@/lib/quote-pricing";
 
 export const PROJECT_TYPES = [
   { value: "residential", label: "Residential" },
@@ -92,6 +93,54 @@ export async function fetchSizeOptions(zip: string): Promise<SizeOption[]> {
     }
   }
   return Array.from(bySize.values()).sort((a, b) => a.size_yards - b.size_yards);
+}
+
+export interface SizeOptionsResult {
+  options: SizeOption[];
+  estimated: boolean;
+  pricingZip: string;
+  referenceCity?: string;
+}
+
+/** Load sizes for a ZIP, falling back to the nearest priced ZIP when needed. */
+export async function fetchSizeOptionsWithFallback(zip: string): Promise<SizeOptionsResult> {
+  const direct = await fetchSizeOptions(zip);
+  if (direct.length > 0) {
+    return { options: direct, estimated: false, pricingZip: zip };
+  }
+
+  const pricing = await getZipPricing(zip, [
+    "constructionDebris",
+    "yardWaste",
+    "roofingMaterials",
+  ]);
+  if (!pricing?.sizes.length) {
+    return { options: [], estimated: false, pricingZip: zip };
+  }
+
+  const { data: taxRow } = await supabase
+    .from("service_areas")
+    .select("tax_rate")
+    .eq("zip_code", pricing.pricingZip)
+    .maybeSingle();
+
+  const taxRate = taxRow?.tax_rate ?? 0;
+  const options: SizeOption[] = pricing.sizes.map((row) => ({
+    size_yards: row.size_yards,
+    base_price: row.min_price,
+    tax_rate: taxRate,
+    rental_period_days: null,
+    tonnage_included: null,
+    tonnage_overage_rate: null,
+    pricing_id: null,
+  }));
+
+  return {
+    options,
+    estimated: pricing.estimated,
+    pricingZip: pricing.pricingZip,
+    referenceCity: pricing.referenceCity,
+  };
 }
 
 export interface BookingSubmission {

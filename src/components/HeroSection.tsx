@@ -1,20 +1,32 @@
 import QuoteForm from "@/components/QuoteForm";
+import StepProgress from "@/components/StepProgress";
 import { useCity } from "@/context/CityContext";
 
 const HeroSection = () => {
   const { city } = useCity();
 
   return (
-    <section className="py-16 md:py-24 relative overflow-hidden bg-secondary-foreground">
-      <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 60% 50% at 50% 40%, hsl(156 59% 53% / 0.08), transparent)' }} />
+    <section className="py-12 md:py-20 relative overflow-hidden bg-secondary-foreground">
+      <div
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          background:
+            "radial-gradient(ellipse 60% 50% at 50% 40%, hsl(156 59% 53% / 0.12), transparent)",
+        }}
+      />
       <div className="container mx-auto px-4 text-center relative z-10">
         <h1 className="text-3xl md:text-5xl font-bold mb-4 max-w-3xl mx-auto leading-tight text-primary">
-          AI-Guided Dumpster Rental in {city}, VA
+          Rent a Dumpster in {city} — It's Easy!
         </h1>
-        <p className="text-base md:text-lg max-w-2xl mx-auto mb-10 text-muted-foreground">
-          Check local pricing, then generate a project-specific AI plan with size guidance,
-          disposal alerts, and next steps before you schedule.
+        <p className="text-lg md:text-xl max-w-xl mx-auto mb-8 text-muted-foreground">
+          See your price in seconds. Book online. We deliver.
         </p>
+
+        <StepProgress
+          steps={["Enter ZIP", "Pick Size", "Book Online"]}
+          current={1}
+          className="mb-10 max-w-lg mx-auto"
+        />
 
         <QuoteForm />
       </div>

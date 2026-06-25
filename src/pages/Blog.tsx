@@ -64,7 +64,7 @@ const Blog = () => {
           <div className="flex items-center gap-4">
             <span className="text-xs text-muted-foreground">{featured.date}</span>
             <span className="text-xs text-muted-foreground">{featured.readTime}</span>
-            <Button size="sm" className="text-primary-foreground font-bold ml-auto">Read More</Button>
+            <Button size="sm" className="text-primary-foreground font-bold ml-auto" disabled>Coming Soon</Button>
           </div>
         </div>
 
@@ -82,8 +82,8 @@ const Blog = () => {
                   <span>{post.date}</span>
                   <span>{post.readTime}</span>
                 </div>
-                <Button variant="ghost" size="sm" className="text-primary text-xs font-semibold px-0 hover:text-primary/80">
-                  Read More →
+                <Button variant="ghost" size="sm" className="text-primary text-xs font-semibold px-0 hover:text-primary/80" disabled>
+                  Coming Soon
                 </Button>
               </div>
             </div>
@@ -92,8 +92,8 @@ const Blog = () => {
 
         {/* Pagination */}
         <div className="flex justify-center gap-3">
-          <Button variant="outline" className="border-border text-muted-foreground hover:text-foreground">← Previous</Button>
-          <Button variant="outline" className="border-border text-muted-foreground hover:text-foreground">Next →</Button>
+          <Button variant="outline" className="border-border text-muted-foreground hover:text-foreground" disabled>← Previous</Button>
+          <Button variant="outline" className="border-border text-muted-foreground hover:text-foreground" disabled>Next →</Button>
         </div>
       </main>
       <Footer />

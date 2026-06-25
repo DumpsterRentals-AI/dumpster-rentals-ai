@@ -5,15 +5,15 @@ const Footer = () => {
         <div className="grid md:grid-cols-3 gap-8 text-muted-foreground">
           <div className="text-primary">
             <h3 className="text-lg font-bold text-primary mb-3">DumpsterRentals.AI</h3>
-            <p className="text-sm">AI-powered dumpster rental with transparent pricing and instant online booking.</p>
+            <p className="text-sm">AI-guided dumpster quote planning with transparent local pricing and practical disposal guidance.</p>
           </div>
           <div>
             <h4 className="font-semibold mb-3 text-primary">Quick Links</h4>
             <div className="flex flex-col gap-2 text-sm">
-              <a href="#sizes" className="transition-colors text-primary">
+              <a href="/dumpster-sizes" className="transition-colors text-primary">
                 Dumpster Sizes
               </a>
-              <a href="#how-it-works" className="transition-colors text-primary">
+              <a href="/job-type" className="transition-colors text-primary">
                 Job Type
               </a>
               <a href="/faqs" className="transition-colors text-primary">
@@ -27,7 +27,7 @@ const Footer = () => {
           <div className="text-primary">
             <h4 className="font-semibold mb-3 text-primary">Contact Us</h4>
             <p className="text-sm">Phone: (888) 555-1234</p>
-            <p className="text-sm">Email: info@dumpsterrentals.ai</p>
+            <p className="text-sm">Email: support@dumpsterrentals.ai</p>
           </div>
         </div>
         <div className="border-t border-border mt-8 pt-6 text-center text-sm text-secondary-foreground">

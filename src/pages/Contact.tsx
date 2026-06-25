@@ -118,11 +118,11 @@ const Contact = () => {
 
         <div className="rounded-xl bg-card border border-border p-8 md:p-10 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
           <div>
-            <h3 className="text-xl font-bold text-foreground mb-1">Ready to Book?</h3>
-            <p className="text-muted-foreground">Get an instant quote online in under 60 seconds.</p>
+            <h3 className="text-xl font-bold text-foreground mb-1">Ready to Plan?</h3>
+            <p className="text-muted-foreground">Get a local quote and AI-guided dumpster recommendation.</p>
           </div>
           <a href="/#sizes">
-            <Button className="text-primary-foreground font-bold px-8">Get AI Quote</Button>
+            <Button className="text-primary-foreground font-bold px-8">Start Quote</Button>
           </a>
         </div>
       </main>

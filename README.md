@@ -1,73 +1,36 @@
-# Welcome to your Lovable project
+# DumpsterRentals.AI
 
-## Project info
+DumpsterRentals.AI is a Vite, React, TypeScript, shadcn/ui, Tailwind CSS, and Supabase lead-generation app for local dumpster rental quotes.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+The app now includes an AI Project Advisor that turns quote inputs into size guidance, disposal alerts, and scheduling next steps. The browser calls a Supabase Edge Function so model credentials stay server-side.
 
-## How can I edit this code?
+## Local development
 
-There are several ways of editing your application.
+npm i
+npm run dev
 
-**Use Lovable**
+## AI advisor
 
-Simply visit the [Lovable Project]([https://dumpsterrentalsai.vercel.app/) and start prompting.
+The AI advisor is implemented at `supabase/functions/ai-project-advisor/index.ts`.
 
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+Deploy it with the Supabase CLI and set an OpenAI key as a Supabase secret:
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+supabase functions deploy ai-project-advisor
+supabase secrets set OPENAI_API_KEY=...
 ```
 
-**Edit a file directly in GitHub**
+If `OPENAI_API_KEY` is not configured, the function returns deterministic rules-based guidance so the user experience remains usable.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+## Scripts
 
-**Use GitHub Codespaces**
+- `npm run dev` - start Vite
+- `npm run build` - production build
+- `npm run lint` - lint
+- `npm test` - run Vitest
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+## Deployment
 
-## What technologies are used for this project?
+The current live site is available at https://dumpsterrentalsai.vercel.app/.
 
-This project is built with:
-
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
-
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+Publish the frontend through Lovable, Vercel, or any Vite-compatible static host. Deploy the Supabase Edge Function separately before relying on live model output.

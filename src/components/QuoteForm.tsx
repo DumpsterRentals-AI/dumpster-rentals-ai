@@ -12,6 +12,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { business } from "@/config/business";
 import { mapWasteTypesToDb } from "@/lib/debris-types";
+import { getZipPricing } from "@/lib/quote-pricing";
 import { toast } from "sonner";
 
 const wasteTypes = [
@@ -26,6 +27,9 @@ const wasteTypes = [
 type QuoteResult = {
   serviceable: boolean;
   sizes?: Array<{ size_yards: number; min_price: number }>;
+  estimated?: boolean;
+  pricingZip?: string;
+  referenceCity?: string;
 } | null;
 
 const QuoteForm = () => {
@@ -71,42 +75,19 @@ const QuoteForm = () => {
         setResult({ serviceable: false });
       } else {
         const dbDebrisTypes = mapWasteTypesToDb(selected);
+        const pricing = await getZipPricing(zip, dbDebrisTypes);
 
-        const { data: filteredPricing } = await supabase
-          .from("pricing_public")
-          .select("size_yards, sell_price")
-          .eq("zip_code", zip)
-          .in("debris_type", dbDebrisTypes)
-          .order("size_yards", { ascending: true });
-
-        let pricingData = filteredPricing;
-
-        if (!pricingData?.length) {
-          const { data: fallbackPricing } = await supabase
-            .from("pricing_public")
-            .select("size_yards, sell_price")
-            .eq("zip_code", zip)
-            .order("size_yards", { ascending: true });
-          pricingData = fallbackPricing;
+        if (!pricing) {
+          setResult({ serviceable: true, sizes: [] });
+        } else {
+          setResult({
+            serviceable: true,
+            sizes: pricing.sizes,
+            estimated: pricing.estimated,
+            pricingZip: pricing.pricingZip,
+            referenceCity: pricing.referenceCity,
+          });
         }
-
-        const sizeMap = new Map<number, number>();
-        pricingData?.forEach((row) => {
-          if (row.size_yards != null && row.sell_price != null) {
-            const price = Number(row.sell_price);
-            const current = sizeMap.get(row.size_yards);
-            if (current === undefined || price < current) {
-              sizeMap.set(row.size_yards, price);
-            }
-          }
-        });
-
-        const sizes = Array.from(sizeMap.entries()).map(([size_yards, min_price]) => ({
-          size_yards,
-          min_price,
-        }));
-
-        setResult({ serviceable: true, sizes });
       }
     } catch {
       toast.error("Something went wrong. Please try again.");
@@ -204,6 +185,13 @@ const QuoteForm = () => {
               Available Dumpster Sizes in {zip}
             </h4>
           </div>
+          {result.estimated && result.pricingZip && (
+            <p className="text-sm text-muted-foreground mb-4">
+              Prices estimated from nearby zip {result.pricingZip}
+              {result.referenceCity ? ` (${result.referenceCity})` : ""}. Final price may vary
+              slightly for your location.
+            </p>
+          )}
           {result.sizes && result.sizes.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {result.sizes.map(({ size_yards, min_price }) => (

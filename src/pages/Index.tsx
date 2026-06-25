@@ -18,7 +18,7 @@ const Index = () => {
   }, [city]);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background pb-24 md:pb-0">
       <LocalBusinessSchema />
       <Navbar />
       <HeroSection />

@@ -15,6 +15,7 @@ import DumpsterSizeDetail from "./pages/DumpsterSizeDetail";
 import JobType from "./pages/JobType";
 import Book from "./pages/Book";
 import NotFound from "./pages/NotFound";
+import StickyMobileCta from "@/components/StickyMobileCta";
 
 const queryClient = new QueryClient();
 
@@ -40,6 +41,7 @@ const App = () => (
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
+      <StickyMobileCta />
     </TooltipProvider>
   </QueryClientProvider>
   </CityProvider>

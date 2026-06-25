@@ -1,5 +1,6 @@
 import QuoteForm from "@/components/QuoteForm";
 import StepProgress from "@/components/StepProgress";
+import TrustBar from "@/components/TrustBar";
 import { useCity } from "@/context/CityContext";
 
 const HeroSection = () => {
@@ -18,9 +19,10 @@ const HeroSection = () => {
         <h1 className="text-3xl md:text-5xl font-bold mb-4 max-w-3xl mx-auto leading-tight text-primary">
           Rent a Dumpster in {city} — It's Easy!
         </h1>
-        <p className="text-lg md:text-xl max-w-xl mx-auto mb-8 text-muted-foreground">
+        <p className="text-lg md:text-xl max-w-xl mx-auto mb-4 text-muted-foreground">
           See your price in seconds. Book online. We deliver.
         </p>
+        <TrustBar className="mb-8" />
 
         <StepProgress
           steps={["Enter ZIP", "Pick Size", "Book Online"]}

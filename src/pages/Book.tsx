@@ -32,6 +32,15 @@ import {
 } from "@/components/ui/collapsible";
 import { toast } from "sonner";
 import { business } from "@/config/business";
+import TrustBar from "@/components/TrustBar";
+import SocialProofSnippet from "@/components/SocialProofSnippet";
+import {
+  loadBookingSession,
+  saveBookingSession,
+  clearBookingSession,
+  MOST_POPULAR_SIZE_YARDS,
+  tomorrowIsoDate,
+} from "@/lib/booking-session";
 import { WASTE_TYPES, WASTE_TYPE_NAMES } from "@/lib/waste-types";
 import {
   PROJECT_TYPES,
@@ -89,7 +98,8 @@ const BOOKING_STEPS = ["Your Dumpster", "Delivery Info", "Confirm"];
 
 const Book = () => {
   const [params] = useSearchParams();
-  const initialZip = (params.get("zip") ?? "").replace(/\D/g, "").slice(0, 5);
+  const savedSession = loadBookingSession();
+  const initialZip = (params.get("zip") ?? savedSession.zip ?? "").replace(/\D/g, "").slice(0, 5);
   const initialSize = Number(params.get("size")?.replace(/\D/g, "")) || null;
   const initialDebris = (params.get("debris") ?? "")
     .split(",")
@@ -113,6 +123,7 @@ const Book = () => {
     "idle" | "loading" | "ok" | "unserviceable" | "no-pricing" | "error"
   >("idle");
   const [step, setStep] = useState<Step>("pick");
+  const [skippedPick, setSkippedPick] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [showExtras, setShowExtras] = useState(false);
   const [orderResult, setOrderResult] = useState<{ orderNumber: string; total: number } | null>(
@@ -122,18 +133,33 @@ const Book = () => {
   const form = useForm<BookingFormValues>({
     resolver: zodResolver(bookingSchema),
     defaultValues: {
-      customerName: "",
-      customerPhone: "",
-      customerEmail: "",
+      customerName: savedSession.customerName ?? "",
+      customerPhone: savedSession.customerPhone ?? "",
+      customerEmail: savedSession.customerEmail ?? "",
       companyName: "",
-      address: "",
+      address: savedSession.address ?? "",
       projectType: projectTypeValues.includes(initialProject) ? initialProject : "residential",
-      deliveryDate: "",
+      deliveryDate: tomorrowIsoDate(),
       timePreference: "any",
       placementNotes: "",
       streetPermitNeeded: false,
     },
   });
+
+  useEffect(() => {
+    const sub = form.watch((values) => {
+      saveBookingSession({
+        zip,
+        debris,
+        customerName: values.customerName,
+        customerPhone: values.customerPhone,
+        customerEmail: values.customerEmail,
+        address: values.address,
+        projectType: values.projectType,
+      });
+    });
+    return () => sub.unsubscribe();
+  }, [form, zip, debris]);
 
   const loadPricing = async (zipToLoad: string) => {
     if (!/^\d{5}$/.test(zipToLoad)) {
@@ -163,9 +189,10 @@ const Book = () => {
       });
       const preselect = initialSize
         ? result.options.find((o) => o.size_yards === initialSize)
-        : null;
+        : result.options.find((o) => o.size_yards === MOST_POPULAR_SIZE_YARDS);
       setSelectedSize(preselect ?? result.options[0]);
       setPricingState("ok");
+      saveBookingSession({ zip: zipToLoad, debris });
     } catch {
       setPricingState("error");
       toast.error("Couldn't load prices. Please try again.");
@@ -178,6 +205,21 @@ const Book = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Endowed progress: skip pick step when user already chose size on homepage (reduces steps = higher conversion).
+  useEffect(() => {
+    if (
+      pricingState === "ok" &&
+      initialZip &&
+      initialSize &&
+      selectedSize &&
+      step === "pick" &&
+      !skippedPick
+    ) {
+      setSkippedPick(true);
+      setStep("deliver");
+    }
+  }, [pricingState, initialZip, initialSize, selectedSize, step, skippedPick]);
 
   const pricing = useMemo(
     () => (selectedSize ? computePricing(selectedSize.base_price, selectedSize.tax_rate) : null),
@@ -227,6 +269,7 @@ const Book = () => {
         streetPermitNeeded: v.streetPermitNeeded,
       });
       setOrderResult(result);
+      clearBookingSession();
       goToStep("done");
     } catch {
       toast.error("Couldn't place your order. Please try again or email us.");
@@ -241,11 +284,18 @@ const Book = () => {
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="container mx-auto px-4 py-10 md:py-14 max-w-2xl">
+      <main className="container mx-auto px-4 py-10 md:py-14 max-w-2xl pb-28 md:pb-14">
         {step !== "done" && (
           <div className="text-center mb-8 space-y-4">
             <h1 className="text-3xl md:text-4xl font-bold text-foreground">Book Your Dumpster</h1>
-            <p className="text-muted-foreground text-lg">Big buttons. Few steps. You're almost done.</p>
+            {skippedPick && step === "deliver" ? (
+              <p className="text-primary font-semibold text-lg bg-primary/10 rounded-2xl py-3 px-4">
+                ✓ Size & price saved — you're already halfway done!
+              </p>
+            ) : (
+              <p className="text-muted-foreground text-lg">Big buttons. Few steps. You're almost done.</p>
+            )}
+            <TrustBar compact />
             <StepProgress steps={BOOKING_STEPS} current={stepIndex} />
           </div>
         )}
@@ -344,6 +394,9 @@ const Book = () => {
                         onClick={() => setSelectedSize(opt)}
                         title={`${opt.size_yards} Yard`}
                         subtitle={formatCurrency(opt.base_price)}
+                        badge={
+                          opt.size_yards === MOST_POPULAR_SIZE_YARDS ? "Most Popular" : undefined
+                        }
                       />
                     ))}
                   </div>
@@ -556,6 +609,7 @@ const Book = () => {
 
         {step === "confirm" && selectedSize && pricing && (
           <div className="space-y-6">
+            <SocialProofSnippet />
             <section className="bg-card border-2 border-primary/30 rounded-3xl p-6">
               <div className="flex items-center gap-3 mb-4">
                 <Truck className="h-8 w-8 text-primary" />
@@ -592,6 +646,10 @@ const Book = () => {
               <Row label="Project" value={PROJECT_TYPES.find((p) => p.value === values.projectType)?.label ?? ""} />
               <Row label="Stuff" value={debris.join(", ")} />
             </section>
+
+            <p className="text-center text-sm text-muted-foreground bg-accent/40 rounded-xl py-3 px-4">
+              No payment collected now. We'll confirm your order and total before charging.
+            </p>
 
             <div className="flex gap-3">
               <Button

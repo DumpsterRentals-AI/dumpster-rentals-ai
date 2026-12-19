@@ -1,4 +1,6 @@
+import { business } from "@/config/business";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchSizeOptions } from "@/lib/booking";
 import { haversineMiles } from "@/lib/geo";
 
 export type SizeQuote = { size_yards: number; min_price: number };
@@ -200,4 +202,57 @@ export async function getZipPricing(
     estimated: true,
     referenceCity: nearest.city,
   };
+}
+
+/** One size on a quote, and whether the booking page takes an order for it. */
+export type QuotedSize = SizeQuote & { bookable: boolean };
+
+export type Quote = Omit<ZipPricingResult, "sizes"> & { sizes: QuotedSize[] };
+
+/**
+ * The quote a customer is shown: a price per size, and whether each size can
+ * be ordered online in this ZIP.
+ *
+ * The booking page takes an order only for a size it has a price for in the
+ * exact ZIP, and the payment check holds it to that price. A price borrowed
+ * from a nearby ZIP is an estimate, not something to book against. So this
+ * asks the booking page's own list: a size on it is bookable, and is quoted at
+ * the price the booking page will charge. Any other size is not bookable.
+ */
+export async function getQuote(zip: string, dbDebrisTypes: string[]): Promise<Quote | null> {
+  const pricing = await getZipPricing(zip, dbDebrisTypes);
+  if (!pricing) {
+    return null;
+  }
+
+  const options = await fetchSizeOptions(zip);
+  const sizes = pricing.sizes.map((quoted) => {
+    const option = options.find((o) => o.size_yards === quoted.size_yards);
+    return option
+      ? { size_yards: quoted.size_yards, min_price: Number(option.base_price), bookable: true }
+      : { ...quoted, bookable: false };
+  });
+  return { ...pricing, sizes };
+}
+
+/** A ready-to-send email asking to book a size that can't be ordered online. */
+export function emailToBookHref(request: {
+  zip: string;
+  sizeYards: number;
+  price: number;
+  street: string;
+  wasteTypes: string[];
+}): string {
+  const subject = `Booking request: ${request.sizeYards} yard dumpster in ${request.zip}`;
+  const body = [
+    `I'd like to book a ${request.sizeYards} yard dumpster.`,
+    "",
+    `Delivery address: ${[request.street, request.zip].filter(Boolean).join(", ")}`,
+    `Waste type: ${request.wasteTypes.join(", ")}`,
+    `Estimated price shown on the site: $${Math.round(request.price)}`,
+    "",
+    "My name and phone number:",
+    "",
+  ].join("\r\n");
+  return `mailto:${business.mailto}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }

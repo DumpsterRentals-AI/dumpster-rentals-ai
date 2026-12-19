@@ -60,17 +60,17 @@ export function problemText(problem: CheckoutProblem): { text: string; canRetry:
       return { text: "This order was cancelled, so it can't be paid online.", canRetry: false };
     case "price":
       return {
-        text: "The price for this order changed after you booked, so we did not open a payment page. Please call us and we'll sort it out.",
+        text: "The price for this order changed after you booked, so we did not open a payment page. Please email us and we'll sort it out.",
         canRetry: false,
       };
     case "unavailable":
       return {
-        text: "Card payment isn't available online right now. Your order is saved. Please call us to arrange payment.",
+        text: "Card payment isn't available online right now. Your order is saved. Please email us to arrange payment.",
         canRetry: false,
       };
     case "locked":
       return {
-        text: "This order can only be paid online in the browser tab it was booked in. Please call us and we'll arrange payment.",
+        text: "This order can only be paid online in the browser tab it was booked in. Please email us and we'll arrange payment.",
         canRetry: false,
       };
     default:

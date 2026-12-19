@@ -6,8 +6,7 @@ export const WASTE_TYPES = [
   { name: "Mixed Household Trash", tip: "Household junk, furniture, appliances" },
   { name: "Construction Debris", tip: "Lumber, drywall, roofing materials" },
   { name: "Yard Waste", tip: "Branches, leaves, grass clippings" },
-  { name: "Heavy Stuff", tip: "Concrete, brick, dirt and soil" },
-  { name: "Asphalt", tip: "Road and driveway asphalt" },
+  { name: "Heavy Stuff", tip: "Concrete, brick, dirt and asphalt" },
 ] as const;
 
 export type WasteType = (typeof WASTE_TYPES)[number]["name"];
@@ -23,6 +22,7 @@ const OLD_NAMES: Record<string, WasteType> = {
   Construction: "Construction Debris",
   "Concrete/Brick": "Heavy Stuff",
   Dirt: "Heavy Stuff",
+  Asphalt: "Heavy Stuff",
 };
 
 /** Turn any list of names, old or new, into current names without repeats. */
@@ -41,7 +41,6 @@ export const WASTE_TYPE_TO_DB: Record<string, string[]> = {
   "Construction Debris": ["constructionDebris", "roofingMaterials"],
   "Yard Waste": ["yardWaste"],
   "Heavy Stuff": ["constructionDebris"],
-  Asphalt: ["constructionDebris"],
 };
 
 export function mapWasteTypesToDb(selected: string[]): string[] {

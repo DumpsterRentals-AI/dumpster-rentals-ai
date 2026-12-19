@@ -1,4 +1,4 @@
-import { Check, Hammer, Leaf, Route, Trash2, Weight, type LucideIcon } from "lucide-react";
+import { Check, Hammer, Leaf, Trash2, Weight, type LucideIcon } from "lucide-react";
 import { WASTE_TYPES, type WasteType } from "@/lib/debris-types";
 
 const ICONS: Record<WasteType, LucideIcon> = {
@@ -6,7 +6,6 @@ const ICONS: Record<WasteType, LucideIcon> = {
   "Construction Debris": Hammer,
   "Yard Waste": Leaf,
   "Heavy Stuff": Weight,
-  Asphalt: Route,
 };
 
 type Props = {
@@ -16,12 +15,12 @@ type Props = {
 };
 
 /**
- * Waste types as large tap targets: a rounded square each, with an icon, the
+ * Waste types as large tap targets, four in one row (two by two on a phone): a rounded square each, with an icon, the
  * name and a line saying what belongs in it. More than one can be picked.
  * Icons are always black, selected or not.
  */
 const WasteTypePicker = ({ selected, onToggle, className = "" }: Props) => (
-  <div className={`grid grid-cols-2 sm:grid-cols-3 gap-3 ${className}`} role="group" aria-label="Waste type">
+  <div className={`grid grid-cols-2 sm:grid-cols-4 gap-3 ${className}`} role="group" aria-label="Waste type">
     {WASTE_TYPES.map(({ name, tip }) => {
       const on = selected.includes(name);
       const Icon = ICONS[name];

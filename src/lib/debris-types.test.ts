@@ -17,6 +17,7 @@ describe("waste types", () => {
   it("prices old and new names the same way", () => {
     expect(mapWasteTypesToDb(["Construction"])).toEqual(mapWasteTypesToDb(["Construction Debris"]));
     expect(mapWasteTypesToDb(["Dirt"])).toEqual(mapWasteTypesToDb(["Heavy Stuff"]));
+    expect(currentWasteTypes(["Asphalt"])).toEqual(["Heavy Stuff"]);
     expect(mapWasteTypesToDb(["Yard Waste"])).toEqual(["yardWaste"]);
     expect(mapWasteTypesToDb([])).toEqual(["constructionDebris"]);
   });

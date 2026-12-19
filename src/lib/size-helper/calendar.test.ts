@@ -26,7 +26,7 @@ describe("calendar file", () => {
     expect(ics).not.toBeNull();
     const lines = (ics as string).split("\r\n");
     expect(lines[0]).toBe("BEGIN:VCALENDAR");
-    expect(lines.at(-1)).toBe("END:VCALENDAR");
+    expect(lines[lines.length - 1]).toBe("END:VCALENDAR");
     expect(lines.filter((l) => l === "BEGIN:VEVENT")).toHaveLength(2);
     expect(lines).toContain("DTSTART;VALUE=DATE:20261228");
     expect(lines).toContain("DTEND;VALUE=DATE:20261229");

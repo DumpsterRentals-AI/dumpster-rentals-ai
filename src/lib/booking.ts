@@ -1,3 +1,4 @@
+import { DEFAULT_WASTE_TYPE } from "@/lib/debris-types";
 import { supabase } from "@/integrations/supabase/client";
 
 export const PROJECT_TYPES = [
@@ -228,7 +229,7 @@ export interface OrderResult {
  */
 export async function submitBooking(s: BookingSubmission): Promise<OrderResult> {
   const pricing = computePricing(s.size.base_price, s.size.tax_rate);
-  const debris = s.debrisTypes.length ? s.debrisTypes.join(", ") : "General Waste";
+  const debris = s.debrisTypes.length ? s.debrisTypes.join(", ") : DEFAULT_WASTE_TYPE;
   const quoteId =
     typeof crypto !== "undefined" && "randomUUID" in crypto
       ? crypto.randomUUID()

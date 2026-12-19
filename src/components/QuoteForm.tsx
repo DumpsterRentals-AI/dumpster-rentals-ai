@@ -1,28 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Checkbox } from "@/components/ui/checkbox";
+import WasteTypePicker from "@/components/WasteTypePicker";
 import { Input } from "@/components/ui/input";
-import { HelpCircle, Loader2, CheckCircle, XCircle } from "lucide-react";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Loader2, CheckCircle, XCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { business } from "@/config/business";
 import { mapWasteTypesToDb } from "@/lib/debris-types";
 import { getZipPricing } from "@/lib/quote-pricing";
 import { toast } from "sonner";
-
-const wasteTypes = [
-  { name: "General Waste", tip: "Household junk, furniture, appliances" },
-  { name: "Yard Waste", tip: "Branches, leaves, grass clippings" },
-  { name: "Concrete/Brick", tip: "Heavy masonry materials" },
-  { name: "Construction", tip: "Lumber, drywall, roofing materials" },
-  { name: "Dirt", tip: "Clean fill dirt and soil" },
-  { name: "Asphalt", tip: "Road and driveway asphalt" },
-];
 
 type QuoteResult = {
   serviceable: boolean;
@@ -105,30 +90,7 @@ const QuoteForm = () => {
           <span className="text-xs font-bold tracking-wide text-foreground uppercase">
             Waste Type:
           </span>
-          <TooltipProvider delayDuration={200}>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-3 mt-3">
-              {wasteTypes.map(({ name, tip }) => (
-                <label
-                  key={name}
-                  className="flex items-center gap-2 cursor-pointer text-sm text-foreground"
-                >
-                  <Checkbox
-                    checked={selected.includes(name)}
-                    onCheckedChange={() => toggle(name)}
-                  />
-                  {name}
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <HelpCircle className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                    </TooltipTrigger>
-                    <TooltipContent side="top" className="text-xs max-w-[180px]">
-                      {tip}
-                    </TooltipContent>
-                  </Tooltip>
-                </label>
-              ))}
-            </div>
-          </TooltipProvider>
+          <WasteTypePicker selected={selected} onToggle={toggle} className="mt-3" />
         </div>
 
         <div className="flex items-center gap-3 mb-2">

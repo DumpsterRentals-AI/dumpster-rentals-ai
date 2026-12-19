@@ -51,15 +51,9 @@ import {
 } from "@/lib/booking";
 import { checkoutEnabled, formatMoney, readOrderSummary, saveOrderSummary } from "@/lib/payments";
 import { downloadCalendar } from "@/lib/size-helper/calendar";
+import { DEFAULT_WASTE_TYPE, currentWasteTypes } from "@/lib/debris-types";
+import WasteTypePicker from "@/components/WasteTypePicker";
 
-const wasteTypes = [
-  "General Waste",
-  "Yard Waste",
-  "Concrete/Brick",
-  "Construction",
-  "Dirt",
-  "Asphalt",
-];
 
 const projectTypeValues = PROJECT_TYPES.map((p) => p.value) as [ProjectType, ...ProjectType[]];
 
@@ -104,10 +98,7 @@ const Book = () => {
   const navigate = useNavigate();
   const initialZip = (params.get("zip") ?? "").replace(/\D/g, "").slice(0, 5);
   const initialSize = Number(params.get("size")?.replace(/\D/g, "")) || null;
-  const initialDebris = (params.get("debris") ?? "")
-    .split(",")
-    .map((d) => d.trim())
-    .filter((d) => wasteTypes.includes(d));
+  const initialDebris = currentWasteTypes((params.get("debris") ?? "").split(","));
   const initialProject = (params.get("project") ?? "residential") as ProjectType;
   // The plan the size helper saved for this tab, if the customer came from there.
   const [handoff] = useState(() => (params.get("from") === "helper" ? readHelperHandoff() : null));
@@ -491,20 +482,7 @@ const Book = () => {
                   {/* Debris types */}
                   <div className="mt-6">
                     <Label className="text-xs uppercase tracking-wide">What are you throwing away?</Label>
-                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-2 mt-2">
-                      {wasteTypes.map((type) => (
-                        <label
-                          key={type}
-                          className="flex items-center gap-2 cursor-pointer text-sm text-foreground"
-                        >
-                          <Checkbox
-                            checked={debris.includes(type)}
-                            onCheckedChange={() => toggleDebris(type)}
-                          />
-                          {type}
-                        </label>
-                      ))}
-                    </div>
+                    <WasteTypePicker selected={debris} onToggle={toggleDebris} className="mt-2" />
                   </div>
                 </section>
 
@@ -825,7 +803,7 @@ const Book = () => {
                     label="Project"
                     value={PROJECT_TYPES.find((p) => p.value === values.projectType)?.label ?? ""}
                   />
-                  <Row label="Debris" value={debris.length ? debris.join(", ") : "General Waste"} />
+                  <Row label="Debris" value={debris.length ? debris.join(", ") : DEFAULT_WASTE_TYPE} />
                   <Row label="Delivery date" value={values.deliveryDate} />
                   <Row
                     label="Preferred time"

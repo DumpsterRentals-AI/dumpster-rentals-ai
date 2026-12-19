@@ -137,6 +137,20 @@ describe("allowedOrigin", () => {
     expect(allowedOrigin("https://leesburgdumpsters.com")).toBe("https://leesburgdumpsters.com");
     expect(allowedOrigin("https://www.leesburgdumpsters.com/book")).toBe("https://www.leesburgdumpsters.com");
     expect(allowedOrigin("https://dumpsterrentalsai.vercel.app")).toBe("https://dumpsterrentalsai.vercel.app");
+    expect(allowedOrigin("https://www.dumpsterrentals.ai")).toBe("https://www.dumpsterrentals.ai");
+    expect(allowedOrigin("https://dumpsterrentals.ai")).toBe("https://dumpsterrentals.ai");
+  });
+
+  it("follows the Vercel team's current name, not its old one", () => {
+    expect(allowedOrigin("https://dumpsterrentalsai-waste-ent.vercel.app")).toBe(
+      "https://dumpsterrentalsai-waste-ent.vercel.app",
+    );
+    expect(allowedOrigin("https://dumpsterrentalsai-git-main-waste-ent.vercel.app")).toBe(
+      "https://dumpsterrentalsai-git-main-waste-ent.vercel.app",
+    );
+    // The old team name's addresses no longer belong to this project.
+    expect(allowedOrigin("https://dumpsterrentalsai-wasteenterprises.vercel.app")).toBeNull();
+    expect(allowedOrigin("https://dumpsterrentalsai-git-main-wasteenterprises.vercel.app")).toBeNull();
   });
 
   it("accepts a developer's own machine over http", () => {

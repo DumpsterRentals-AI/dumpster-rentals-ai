@@ -7,9 +7,10 @@
  * secret (comma separated) without changing code.
  */
 export const SITE_HOSTS = [
+  "dumpsterrentals.ai",
   "dumpsterrentalsai.vercel.app",
-  "dumpsterrentalsai-wasteenterprises.vercel.app",
-  "dumpsterrentalsai-git-main-wasteenterprises.vercel.app",
+  "dumpsterrentalsai-waste-ent.vercel.app",
+  "dumpsterrentalsai-git-main-waste-ent.vercel.app",
   "stafforddumpsterrental.com",
   "princewilliamdumpsterrental.com",
   "fredcodumpsterrental.com",

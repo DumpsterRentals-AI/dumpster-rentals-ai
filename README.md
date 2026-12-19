@@ -68,6 +68,16 @@ The site shows no reviews until real ones are added in `src/config/business.ts`:
 
 With `reviews` empty the home page has no review section, and `/reviews` says none are published yet.
 
+### Menu and information pages
+
+The top menu's entries are the `navEntries` list in `src/components/Navbar.tsx`. "Temporary Rentals" opens a list of three pages:
+
+- **How it Works** (`/how-it-works`): the rental in five steps. It restates what the quote form, booking page and FAQs already say, so change it when those change.
+- **Roll Off Dumpster Sizes** (`/dumpster-sizes`).
+- **Roll Off Dumpster Prices** (`/dumpster-prices`): the lowest current price of each size, read live from `pricing_public`. A size with no price in Supabase shows "Ask for a quote". No dollar figure is written in the page.
+
+The full menu shows from 1024px wide; narrower screens get the menu button.
+
 ## Card payment at booking (Stripe)
 
 When this is set up, the last booking button becomes "Continue to payment". The order is saved first, then the customer pays on Stripe's own page and comes back to `/order/payment`. The site never handles a card number.

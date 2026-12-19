@@ -12,11 +12,17 @@ const Footer = () => {
           <div>
             <h4 className="font-semibold mb-3 text-foreground">Quick Links</h4>
             <div className="flex flex-col gap-2 text-sm">
+              <a href="/how-it-works" className="transition-colors text-primary hover:underline">
+                How it Works
+              </a>
               <a href="/size-helper" className="transition-colors text-primary hover:underline">
                 Size Helper
               </a>
               <a href="/dumpster-sizes" className="transition-colors text-primary hover:underline">
                 Dumpster Sizes
+              </a>
+              <a href="/dumpster-prices" className="transition-colors text-primary hover:underline">
+                Dumpster Prices
               </a>
               <a href="/job-type" className="transition-colors text-primary hover:underline">
                 Job Type

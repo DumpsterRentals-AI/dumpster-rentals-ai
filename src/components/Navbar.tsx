@@ -36,10 +36,7 @@ const Navbar = () => {
         </nav>
 
         <div className="hidden md:flex items-center gap-3">
-          <Button variant="outline" size="sm" asChild>
-            <a href="/contact">Get Support</a>
-          </Button>
-          <Button size="sm" asChild>
+          <Button size="lg" className="h-12 px-7 text-base font-bold" asChild>
             <Link to="/cart">Order Online</Link>
           </Button>
         </div>
@@ -64,12 +61,7 @@ const Navbar = () => {
                   {link.label}
                 </a>
               ))}
-              <Button variant="outline" className="mt-4" asChild>
-                <a href="/contact" onClick={() => setOpen(false)}>
-                  Get Support
-                </a>
-              </Button>
-              <Button asChild>
+              <Button size="lg" className="mt-4 h-12 text-base font-bold" asChild>
                 <Link to="/cart" onClick={() => setOpen(false)}>
                   Order Online
                 </Link>

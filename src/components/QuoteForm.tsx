@@ -83,7 +83,7 @@ const QuoteForm = () => {
 
   return (
     <div className="space-y-6">
-      <div className="relative bg-card rounded-xl border border-border p-6 md:p-8 max-w-2xl mx-auto shadow-lg text-left">
+      <div className="bg-card rounded-xl border border-border p-6 md:p-8 max-w-2xl mx-auto shadow-lg text-left">
         <h3 className="text-lg font-bold text-foreground mb-6">Get an instant price</h3>
 
         <div className="mb-5">
@@ -93,7 +93,7 @@ const QuoteForm = () => {
           <WasteTypePicker selected={selected} onToggle={toggle} className="mt-3" />
         </div>
 
-        <div className="flex items-center gap-3 mb-2">
+        <div className="flex items-center gap-3 mb-6">
           <span className="text-xs font-bold tracking-wide text-foreground uppercase whitespace-nowrap">
             Zip Code:
           </span>
@@ -107,16 +107,17 @@ const QuoteForm = () => {
         </div>
 
         <button
+          type="button"
           onClick={handleSubmit}
           disabled={loading}
-          className="absolute -bottom-4 right-6 bg-cta text-cta-foreground hover:bg-cta/90 font-bold text-sm uppercase tracking-wider px-8 py-3 rounded-md shadow-md transition-colors disabled:opacity-50"
+          className="flex min-h-[3.25rem] w-full items-center justify-center rounded-xl bg-cta px-8 py-3 text-base font-bold text-cta-foreground shadow-md transition-colors hover:bg-cta/90 disabled:opacity-50"
         >
-          {loading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            "Get a Quote"
-          )}
+          {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Get My Instant Quote"}
         </button>
+        <p className="mt-3 text-center text-xs sm:text-sm text-muted-foreground">
+          Takes 30 seconds <span aria-hidden="true">•</span> Driveway-safe delivery{" "}
+          <span aria-hidden="true">•</span> Cancel anytime
+        </p>
       </div>
 
       {/* Results */}

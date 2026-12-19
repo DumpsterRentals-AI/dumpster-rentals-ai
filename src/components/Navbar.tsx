@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
-import { Menu, Mail } from "lucide-react";
-import { business } from "@/config/business";
+import { Menu } from "lucide-react";
+import { Link } from "react-router-dom";
 
 const navLinks = [
   { label: "Size Helper", href: "/size-helper" },
@@ -39,11 +39,8 @@ const Navbar = () => {
           <Button variant="outline" size="sm" asChild>
             <a href="/contact">Get Support</a>
           </Button>
-          <Button size="sm" className="gap-2" asChild>
-            <a href={`mailto:${business.mailto}`}>
-              <Mail className="h-4 w-4" />
-              {business.email}
-            </a>
+          <Button size="sm" asChild>
+            <Link to="/book">Order Online</Link>
           </Button>
         </div>
 
@@ -72,11 +69,10 @@ const Navbar = () => {
                   Get Support
                 </a>
               </Button>
-              <Button className="gap-2" asChild>
-                <a href={`mailto:${business.mailto}`}>
-                  <Mail className="h-4 w-4" />
-                  {business.email}
-                </a>
+              <Button asChild>
+                <Link to="/book" onClick={() => setOpen(false)}>
+                  Order Online
+                </Link>
               </Button>
             </nav>
           </SheetContent>

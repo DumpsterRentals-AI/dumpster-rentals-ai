@@ -1,7 +1,8 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import WasteTypePicker from "@/components/WasteTypePicker";
-import { Input } from "@/components/ui/input";
+import AddressAutocomplete from "@/components/AddressAutocomplete";
+import { suggestAddresses, zipInText, type AddressSuggestion } from "@/lib/address-suggest";
 import { Loader2, CheckCircle, XCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { business } from "@/config/business";
@@ -19,7 +20,12 @@ type QuoteResult = {
 
 const QuoteForm = () => {
   const [selected, setSelected] = useState<string[]>([]);
+  const [address, setAddress] = useState("");
+  // The suggestion the customer picked, while the box still shows it.
+  const [picked, setPicked] = useState<AddressSuggestion | null>(null);
+  // The ZIP the prices on screen are for.
   const [zip, setZip] = useState("");
+  const [street, setStreet] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<QuoteResult>(null);
 
@@ -34,8 +40,8 @@ const QuoteForm = () => {
       toast.error("Please select at least one waste type.");
       return;
     }
-    if (!/^\d{5}$/.test(zip)) {
-      toast.error("Please enter a valid 5-digit zip code.");
+    if (address.trim().length < 5) {
+      toast.error("Please enter the delivery address.");
       return;
     }
 
@@ -43,6 +49,20 @@ const QuoteForm = () => {
     setResult(null);
 
     try {
+      // Prices go by ZIP: take it from the picked address, the typed text, or one last lookup.
+      let chosen = picked && picked.label === address ? picked : null;
+      let zip = chosen?.zip || zipInText(address);
+      if (!zip) {
+        chosen = (await suggestAddresses(address))[0] ?? null;
+        zip = chosen?.zip ?? "";
+      }
+      if (!zip) {
+        toast.error("We couldn't find that address. Pick it from the list, or add the ZIP code.");
+        return;
+      }
+      setZip(zip);
+      setStreet(chosen?.street || address.split(",")[0].trim());
+
       // Insert quote request
       await supabase.from("quote_requests").insert({
         zip_code: zip,
@@ -93,16 +113,19 @@ const QuoteForm = () => {
           <WasteTypePicker selected={selected} onToggle={toggle} className="mt-3" />
         </div>
 
-        <div className="flex items-center gap-3 mb-6">
-          <span className="text-xs font-bold tracking-wide text-foreground uppercase whitespace-nowrap">
-            Zip Code:
-          </span>
-          <Input
-            placeholder="00000"
-            value={zip}
-            onChange={(e) => setZip(e.target.value)}
-            className="max-w-[140px] rounded-full bg-background text-center"
-            maxLength={5}
+        <div className="mb-6">
+          <label htmlFor="quote-address" className="text-xs font-bold tracking-wide text-foreground uppercase">
+            Delivery address:
+          </label>
+          <AddressAutocomplete
+            id="quote-address"
+            value={address}
+            onChange={(text) => {
+              setAddress(text);
+              setPicked(null);
+            }}
+            onPick={setPicked}
+            className="mt-3"
           />
         </div>
 
@@ -168,7 +191,7 @@ const QuoteForm = () => {
                   <Link
                     to={`/book?zip=${zip}&size=${size_yards}&debris=${encodeURIComponent(
                       selected.join(",")
-                    )}`}
+                    )}&address=${encodeURIComponent(street)}`}
                     className="mt-2 inline-flex items-center justify-center rounded-md bg-cta px-4 py-1.5 text-sm font-bold text-cta-foreground transition-colors hover:bg-cta/90"
                   >
                     Book Now

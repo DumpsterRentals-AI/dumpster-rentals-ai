@@ -100,12 +100,14 @@ const Book = () => {
   const initialSize = Number(params.get("size")?.replace(/\D/g, "")) || null;
   const initialDebris = currentWasteTypes((params.get("debris") ?? "").split(","));
   const initialProject = (params.get("project") ?? "residential") as ProjectType;
+  // The street address typed on the home page quote form, if the customer came from there.
+  const initialAddress = (params.get("address") ?? "").trim().slice(0, 120);
   // The plan the size helper saved for this tab, if the customer came from there.
   const [handoff] = useState(() => (params.get("from") === "helper" ? readHelperHandoff() : null));
   // The helper already covered the spot, so the checker stays folded until asked for.
   const [showChecker, setShowChecker] = useState(!handoff?.placementNotes);
   // The street address as last finished typing, so the aerial photo is not looked up on every keystroke.
-  const [mapAddress, setMapAddress] = useState(handoff?.address ?? "");
+  const [mapAddress, setMapAddress] = useState(handoff?.address ?? initialAddress);
 
   const [zip, setZip] = useState(initialZip);
   const [zipInput, setZipInput] = useState(initialZip);
@@ -128,7 +130,7 @@ const Book = () => {
       customerPhone: "",
       customerEmail: "",
       companyName: "",
-      address: handoff?.address ?? "",
+      address: handoff?.address ?? initialAddress,
       projectType: projectTypeValues.includes(initialProject) ? initialProject : "residential",
       deliveryDate: "",
       timePreference: "any",

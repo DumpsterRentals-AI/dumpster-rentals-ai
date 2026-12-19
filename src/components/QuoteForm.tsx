@@ -8,7 +8,12 @@ import { toast } from "sonner";
  * The home page quote form. It takes the two answers every order starts with,
  * then hands them to the cart, which looks up the dumpsters and prices.
  */
-const QuoteForm = () => {
+type Props = {
+  /** Heading above the form. Pass null where the page already has its own. */
+  heading?: string | null;
+};
+
+const QuoteForm = ({ heading = "Get an instant price" }: Props) => {
   const navigate = useNavigate();
   const [selected, setSelected] = useState<string[]>([]);
   const [address, setAddress] = useState("");
@@ -32,7 +37,7 @@ const QuoteForm = () => {
 
   return (
     <div className="bg-card rounded-xl border border-border p-6 md:p-8 max-w-2xl mx-auto shadow-lg text-left">
-      <h3 className="text-lg font-bold text-foreground mb-6">Get an instant price</h3>
+      {heading && <h3 className="text-lg font-bold text-foreground mb-6">{heading}</h3>}
 
       <div className="mb-5">
         <span className="text-xs font-bold tracking-wide text-foreground uppercase">Waste Type:</span>

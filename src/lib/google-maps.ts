@@ -1,6 +1,7 @@
 /// <reference types="google.maps" />
 /**
- * Google Maps, loaded only when a customer reaches the placement tool.
+ * Google Maps, loaded only when a customer reaches the placement tool or
+ * starts typing a delivery address.
  *
  * The key is a browser key: it ships to every visitor, so it must be locked to
  * this site's address in the Google Cloud console. Without a key the site
@@ -29,27 +30,18 @@ export function onMapsRefused(listener: () => void): () => void {
   };
 }
 
-export function loadGoogleMaps(): Promise<typeof google.maps> {
-  if (!hasMapsKey) return Promise.reject(new Error("No map key is set."));
-  if (loading) return loading;
+let base: Promise<void> | null = null;
 
-  loading = new Promise<typeof google.maps>((resolve, reject) => {
+/** Google's script itself, without any of its libraries. Each feature asks for the libraries it needs. */
+function loadBase(): Promise<void> {
+  if (!hasMapsKey) return Promise.reject(new Error("No map key is set."));
+  if (base) return base;
+
+  base = new Promise<void>((resolve, reject) => {
     const hooks = window as unknown as Record<string, unknown>;
     const ready = "__draMapsReady";
 
-    hooks[ready] = async () => {
-      try {
-        await Promise.all([
-          google.maps.importLibrary("core"),
-          google.maps.importLibrary("maps"),
-          google.maps.importLibrary("geocoding"),
-        ]);
-        resolve(google.maps);
-      } catch (error) {
-        loading = null;
-        reject(error);
-      }
-    };
+    hooks[ready] = () => resolve();
     // Google calls this by name when it rejects the key.
     hooks.gm_authFailure = () => {
       refused = true;
@@ -60,13 +52,39 @@ export function loadGoogleMaps(): Promise<typeof google.maps> {
     script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(KEY)}&v=weekly&loading=async&callback=${ready}`;
     script.async = true;
     script.onerror = () => {
-      loading = null;
+      base = null;
       script.remove();
       reject(new Error("The map could not be loaded."));
     };
     document.head.appendChild(script);
   });
+  return base;
+}
+
+export function loadGoogleMaps(): Promise<typeof google.maps> {
+  if (!hasMapsKey) return Promise.reject(new Error("No map key is set."));
+  if (loading) return loading;
+
+  loading = loadBase()
+    .then(() =>
+      Promise.all([
+        google.maps.importLibrary("core"),
+        google.maps.importLibrary("maps"),
+        google.maps.importLibrary("geocoding"),
+      ]),
+    )
+    .then(() => google.maps)
+    .catch((error) => {
+      loading = null;
+      throw error;
+    });
   return loading;
+}
+
+/** Google's address suggestions. Lighter than the map: the map itself is not loaded. */
+export async function loadPlaces(): Promise<google.maps.PlacesLibrary> {
+  await loadBase();
+  return (await google.maps.importLibrary("places")) as google.maps.PlacesLibrary;
 }
 
 export type FoundAddress = {

@@ -1,7 +1,8 @@
 import { Link } from "react-router-dom";
-import { Ruler } from "lucide-react";
-import QuoteForm from "@/components/QuoteForm";
+import { Ruler, ShoppingCart } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
+/** The first screen of the home page: the headline and one big button that leads to the quote form at /quote. */
 const HeroSection = () => {
   return (
     <section className="py-14 md:py-20 bg-hero">
@@ -17,9 +18,19 @@ const HeroSection = () => {
           guesswork, and no surprise fees.
         </p>
 
-        <QuoteForm />
+        <Button
+          variant="cta"
+          size="lg"
+          className="h-16 w-full gap-3 rounded-lg px-12 text-xl font-bold shadow-md sm:w-auto sm:min-w-[22rem] md:text-2xl [&_svg]:size-6"
+          asChild
+        >
+          <Link to="/quote">
+            <ShoppingCart aria-hidden="true" />
+            Check Your Price
+          </Link>
+        </Button>
 
-        <p className="mt-10 text-sm text-muted-foreground">
+        <p className="mt-8 text-sm text-muted-foreground">
           Not sure what size you need?{" "}
           <Link to="/size-helper" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
             <Ruler className="h-4 w-4" /> Use the size helper

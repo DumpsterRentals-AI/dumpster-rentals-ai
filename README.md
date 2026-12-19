@@ -47,6 +47,34 @@ With a Google Maps browser key, the placement step shows an aerial photo of the 
 
 A browser key is visible to every visitor, so the website restriction is what protects it. Without the key the site shows the measured driveway checker and never calls Google.
 
+## Home page and delivery address lookup
+
+The home page opens with a headline and one large button, "Check Your Price", which leads to the quote form at `/quote`. The home page itself has no quote form.
+
+- **Where we deliver.** The service-area section lists the states, counties and towns in `service_zip_codes`, with their counts. Add or remove rows in that table and the page follows; no place name or count is written in the code.
+
+The quote form asks for a waste type and a delivery address, and suggests addresses as the customer types. The suggestions come from OpenStreetMap (the Photon service, `src/lib/address-suggest.ts`), which needs no account or key. The box also takes a ZIP code on its own. Only the ZIP and the waste type are saved with a quote request. A Google address box (`src/components/AddressField.tsx`) is in the code but is not used by the form at the moment.
+
+### Customer reviews
+
+The site shows no reviews until real ones are added in `src/config/business.ts`:
+
+- `reviews`: each one needs the customer's words, their name, where it was posted (`source`, for example "Google") and when (`date`). `rating` and a link to the review (`url`) are optional. The first three show on the home page and all of them on `/reviews`.
+- `reviewSummary`: an overall rating and count, with where it comes from, a link, and the date it was read. Leave it `null` unless the figure can be checked at that link.
+- `leaveReviewUrl`: the page where customers leave a review. Until it is set, `/reviews` asks for feedback by email.
+
+With `reviews` empty the home page has no review section, and `/reviews` says none are published yet.
+
+### Menu and information pages
+
+The top menu's entries are the `navEntries` list in `src/components/Navbar.tsx`. "Temporary Rentals" opens a list of three pages:
+
+- **How it Works** (`/how-it-works`): the rental in five steps. It restates what the quote form, booking page and FAQs already say, so change it when those change.
+- **Roll Off Dumpster Sizes** (`/dumpster-sizes`).
+- **Roll Off Dumpster Prices** (`/dumpster-prices`): the lowest current price of each size, read live from `pricing_public`. A size with no price in Supabase shows "Ask for a quote". No dollar figure is written in the page.
+
+The full menu shows from 1024px wide; narrower screens get the menu button.
+
 ## Card payment at booking (Stripe)
 
 When this is set up, the last booking button becomes "Continue to payment". The order is saved first, then the customer pays on Stripe's own page and comes back to `/order/payment`. The site never handles a card number.

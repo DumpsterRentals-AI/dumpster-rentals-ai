@@ -26,6 +26,7 @@ import { Slider } from "@/components/ui/slider";
 import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { business } from "@/config/business";
+import type { WasteType } from "@/lib/debris-types";
 import { SIZES, formatDims } from "@/lib/dumpster-sizes";
 import { useStartingPrices } from "@/lib/starting-prices";
 import {
@@ -80,17 +81,17 @@ const MODES: Array<{ id: Mode; label: string }> = [
 ];
 
 /** Waste types the booking form understands, by project. */
-const DEBRIS_FOR: Record<ProjectKey, string[]> = {
-  kitchen: ["Construction"],
-  bath: ["Construction"],
-  roof: ["Construction"],
-  garage: ["General Waste"],
-  house: ["General Waste"],
-  floor: ["Construction"],
-  deck: ["Construction"],
+const DEBRIS_FOR: Record<ProjectKey, WasteType[]> = {
+  kitchen: ["Construction Debris"],
+  bath: ["Construction Debris"],
+  roof: ["Construction Debris"],
+  garage: ["Mixed Household Trash"],
+  house: ["Mixed Household Trash"],
+  floor: ["Construction Debris"],
+  deck: ["Construction Debris"],
   yard: ["Yard Waste"],
-  concrete: ["Concrete/Brick"],
-  move: ["General Waste"],
+  concrete: ["Heavy Stuff"],
+  move: ["Mixed Household Trash"],
 };
 
 const LEVEL_STYLE: Record<FillLevel, { badge: string; bar: string; text: string }> = {

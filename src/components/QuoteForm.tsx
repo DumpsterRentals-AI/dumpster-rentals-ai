@@ -1,32 +1,14 @@
-import { useEffect, useId, useState } from "react";
+import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { HelpCircle, Loader2, CheckCircle, XCircle } from "lucide-react";
-import AddressField from "@/components/AddressField";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import WasteTypePicker from "@/components/WasteTypePicker";
+import AddressAutocomplete from "@/components/AddressAutocomplete";
+import { suggestAddresses, zipInText, type AddressSuggestion } from "@/lib/address-suggest";
+import { Loader2, CheckCircle, XCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { business } from "@/config/business";
 import { mapWasteTypesToDb } from "@/lib/debris-types";
 import { getZipPricing } from "@/lib/quote-pricing";
-import { findAddress, hasMapsKey, mapsRefused, onMapsRefused, type FoundAddress } from "@/lib/google-maps";
-import { zipFromText } from "@/lib/address-lookup";
-import { clearQuoteHandoff, saveQuoteHandoff } from "@/lib/quote-handoff";
 import { toast } from "sonner";
-
-const wasteTypes = [
-  { name: "General Waste", tip: "Household junk, furniture, appliances" },
-  { name: "Yard Waste", tip: "Branches, leaves, grass clippings" },
-  { name: "Concrete/Brick", tip: "Heavy masonry materials" },
-  { name: "Construction", tip: "Lumber, drywall, roofing materials" },
-  { name: "Dirt", tip: "Clean fill dirt and soil" },
-  { name: "Asphalt", tip: "Road and driveway asphalt" },
-];
 
 type QuoteResult = {
   serviceable: boolean;
@@ -37,27 +19,20 @@ type QuoteResult = {
 } | null;
 
 type Props = {
-  /** Heading inside the card. Pass null on a page whose own heading already says it. */
+  /** Heading above the form. Pass null where the page already has its own. */
   heading?: string | null;
 };
 
-/** Where the prices on screen are for. */
-type Quoted = { zip: string; street: string };
-
 const QuoteForm = ({ heading = "Get an instant price" }: Props) => {
-  const fieldId = useId();
   const [selected, setSelected] = useState<string[]>([]);
-  // What is typed in the box: a street address, or just a ZIP code.
-  const [place, setPlace] = useState("");
-  // The address picked from Google's list, while the box still shows it.
-  const [picked, setPicked] = useState<FoundAddress | null>(null);
-  const [quoted, setQuoted] = useState<Quoted | null>(null);
+  const [address, setAddress] = useState("");
+  // The suggestion the customer picked, while the box still shows it.
+  const [picked, setPicked] = useState<AddressSuggestion | null>(null);
+  // The ZIP the prices on screen are for.
+  const [zip, setZip] = useState("");
+  const [street, setStreet] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<QuoteResult>(null);
-
-  // Address lookup needs the site's Google key. Without it the box asks for a ZIP, as before.
-  const [lookup, setLookup] = useState(() => hasMapsKey && !mapsRefused());
-  useEffect(() => onMapsRefused(() => setLookup(false)), []);
 
   const toggle = (type: string) => {
     setSelected((prev) =>
@@ -65,28 +40,13 @@ const QuoteForm = ({ heading = "Get an instant price" }: Props) => {
     );
   };
 
-  /** The ZIP prices are keyed on, worked out from whatever the customer gave us. */
-  const resolvePlace = async (): Promise<Quoted | null> => {
-    if (picked?.zip) return { zip: picked.zip, street: picked.exact ? picked.street : "" };
-    const typedZip = zipFromText(place);
-    if (typedZip) return { zip: typedZip, street: "" };
-    if (!lookup) return null;
-    // Typed a full address without picking from the list, or picked a street with no ZIP of its own.
-    try {
-      const found = await findAddress(picked?.label || place);
-      return found?.zip ? { zip: found.zip, street: found.exact ? found.street : "" } : null;
-    } catch {
-      return null;
-    }
-  };
-
   const handleSubmit = async () => {
     if (selected.length === 0) {
       toast.error("Please select at least one waste type.");
       return;
     }
-    if (!place.trim()) {
-      toast.error(lookup ? "Enter your delivery address or ZIP code." : "Please enter a valid 5-digit zip code.");
+    if (address.trim().length < 5) {
+      toast.error("Please enter the delivery address.");
       return;
     }
 
@@ -94,22 +54,21 @@ const QuoteForm = ({ heading = "Get an instant price" }: Props) => {
     setResult(null);
 
     try {
-      const where = await resolvePlace();
-      if (!where) {
-        toast.error(
-          lookup
-            ? "We couldn't find a ZIP code for that address. Pick it from the list, or type your ZIP code."
-            : "Please enter a valid 5-digit zip code.",
-        );
+      // Prices go by ZIP: take it from the picked address, the typed text, or one last lookup.
+      let chosen = picked && picked.label === address ? picked : null;
+      let zip = chosen?.zip || zipInText(address);
+      if (!zip) {
+        chosen = (await suggestAddresses(address))[0] ?? null;
+        zip = chosen?.zip ?? "";
+      }
+      if (!zip) {
+        toast.error("We couldn't find that address. Pick it from the list, or add the ZIP code.");
         return;
       }
-      const { zip } = where;
-      setQuoted(where);
-      // The booking page picks the street up from here, so it isn't typed twice.
-      if (where.street) saveQuoteHandoff({ zip, address: where.street });
-      else clearQuoteHandoff();
+      setZip(zip);
+      setStreet(chosen?.street || address.split(",")[0].trim());
 
-      // Insert quote request. Only the ZIP is saved, never the street address.
+      // Insert quote request
       await supabase.from("quote_requests").insert({
         zip_code: zip,
         debris_type: selected.join(", "),
@@ -147,98 +106,47 @@ const QuoteForm = ({ heading = "Get an instant price" }: Props) => {
     }
   };
 
-  const where = quoted ? (quoted.street ? `${quoted.street}, ${quoted.zip}` : quoted.zip) : "";
-  const bookLink = (sizeYards: number) =>
-    `/book?zip=${quoted?.zip ?? ""}&size=${sizeYards}&debris=${encodeURIComponent(selected.join(","))}${
-      quoted?.street ? "&from=quote" : ""
-    }`;
-
   return (
     <div className="space-y-6">
-      <form
-        noValidate
-        onSubmit={(event) => {
-          event.preventDefault();
-          void handleSubmit();
-        }}
-        className="bg-card rounded-xl border border-border p-6 md:p-8 max-w-2xl mx-auto shadow-lg text-left"
-      >
+      <div className="bg-card rounded-xl border border-border p-6 md:p-8 max-w-2xl mx-auto shadow-lg text-left">
         {heading && <h3 className="text-lg font-bold text-foreground mb-6">{heading}</h3>}
 
-        <fieldset className="mb-6">
-          <legend className="text-sm font-semibold text-foreground">What are you throwing away?</legend>
-          <TooltipProvider delayDuration={200}>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-3 mt-3">
-              {wasteTypes.map(({ name, tip }) => (
-                <label
-                  key={name}
-                  className="flex items-center gap-2 cursor-pointer text-sm text-foreground"
-                >
-                  <Checkbox
-                    checked={selected.includes(name)}
-                    onCheckedChange={() => toggle(name)}
-                  />
-                  {name}
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <HelpCircle className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                    </TooltipTrigger>
-                    <TooltipContent side="top" className="text-xs max-w-[180px]">
-                      {tip}
-                    </TooltipContent>
-                  </Tooltip>
-                </label>
-              ))}
-            </div>
-          </TooltipProvider>
-        </fieldset>
-
-        <label htmlFor={fieldId} className="block text-sm font-semibold text-foreground">
-          {lookup ? "Delivery address" : "ZIP code"}
-        </label>
-        <div className="mt-2 flex flex-col gap-3 sm:flex-row sm:items-start">
-          {lookup ? (
-            <AddressField
-              id={fieldId}
-              className="flex-1"
-              value={place}
-              onType={(text) => {
-                setPlace(text);
-                setPicked(null);
-              }}
-              onPick={(address) => {
-                setPicked(address);
-                if (address.label) setPlace(address.label);
-              }}
-              placeholder="Street address or ZIP code"
-              aria-describedby={`${fieldId}-hint`}
-            />
-          ) : (
-            <Input
-              id={fieldId}
-              placeholder="00000"
-              value={place}
-              onChange={(e) => setPlace(e.target.value)}
-              className="bg-background sm:max-w-[160px]"
-              inputMode="numeric"
-              autoComplete="postal-code"
-              maxLength={5}
-            />
-          )}
-          <button
-            type="submit"
-            disabled={loading}
-            className="inline-flex h-10 min-w-[9.5rem] items-center justify-center rounded-md bg-cta px-6 text-sm font-bold text-cta-foreground shadow-sm transition-colors hover:bg-cta/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:opacity-50"
-          >
-            {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-label="Checking prices" /> : "Check price"}
-          </button>
+        <div className="mb-5">
+          <span className="text-xs font-bold tracking-wide text-foreground uppercase">
+            Waste Type:
+          </span>
+          <WasteTypePicker selected={selected} onToggle={toggle} className="mt-3" />
         </div>
-        {lookup && (
-          <p id={`${fieldId}-hint`} className="mt-2 text-xs text-muted-foreground">
-            Start typing and pick your address from the list. A ZIP code on its own works too.
-          </p>
-        )}
-      </form>
+
+        <div className="mb-6">
+          <label htmlFor="quote-address" className="text-xs font-bold tracking-wide text-foreground uppercase">
+            Delivery address:
+          </label>
+          <AddressAutocomplete
+            id="quote-address"
+            value={address}
+            onChange={(text) => {
+              setAddress(text);
+              setPicked(null);
+            }}
+            onPick={setPicked}
+            className="mt-3"
+          />
+        </div>
+
+        <button
+          type="button"
+          onClick={handleSubmit}
+          disabled={loading}
+          className="flex min-h-[3.25rem] w-full items-center justify-center rounded-xl bg-cta px-8 py-3 text-base font-bold text-cta-foreground shadow-md transition-colors hover:bg-cta/90 disabled:opacity-50"
+        >
+          {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Get My Instant Quote"}
+        </button>
+        <p className="mt-3 text-center text-xs sm:text-sm text-muted-foreground">
+          Takes 30 seconds <span aria-hidden="true">•</span> Driveway-safe delivery{" "}
+          <span aria-hidden="true">•</span> Cancel anytime
+        </p>
+      </div>
 
       {/* Results */}
       {result && !result.serviceable && (
@@ -258,11 +166,11 @@ const QuoteForm = ({ heading = "Get an instant price" }: Props) => {
       )}
 
       {result && result.serviceable && (
-        <div className="bg-card rounded-xl border border-border p-6 md:p-8 max-w-2xl mx-auto shadow-lg text-left">
-          <div className="flex items-start gap-2 mb-4">
+        <div className="bg-card rounded-xl border border-border p-6 md:p-8 max-w-2xl mx-auto shadow-lg">
+          <div className="flex items-center gap-2 mb-4">
             <CheckCircle className="h-6 w-6 text-primary shrink-0" />
             <h4 className="text-lg font-bold text-foreground">
-              Dumpster sizes we can deliver to {where}
+              Available Dumpster Sizes in {zip}
             </h4>
           </div>
           {result.estimated && result.pricingZip && (
@@ -286,7 +194,9 @@ const QuoteForm = ({ heading = "Get an instant price" }: Props) => {
                     Starting at ${Math.round(min_price)}
                   </span>
                   <Link
-                    to={bookLink(size_yards)}
+                    to={`/book?zip=${zip}&size=${size_yards}&debris=${encodeURIComponent(
+                      selected.join(",")
+                    )}&address=${encodeURIComponent(street)}`}
                     className="mt-2 inline-flex items-center justify-center rounded-md bg-cta px-4 py-1.5 text-sm font-bold text-cta-foreground transition-colors hover:bg-cta/90"
                   >
                     Book Now
@@ -295,7 +205,7 @@ const QuoteForm = ({ heading = "Get an instant price" }: Props) => {
                     to={`/dumpster-sizes/${size_yards}-yard`}
                     className="text-xs text-primary hover:underline"
                   >
-                    View details
+                    View Details →
                   </Link>
                 </div>
               ))}

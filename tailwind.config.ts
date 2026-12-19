@@ -48,6 +48,23 @@ export default {
   				DEFAULT: 'hsl(var(--card))',
   				foreground: 'hsl(var(--card-foreground))'
   			},
+  			cta: {
+  				DEFAULT: 'hsl(var(--cta))',
+  				foreground: 'hsl(var(--cta-foreground))',
+  				soft: 'hsl(var(--cta-soft))'
+  			},
+  			ok: {
+  				DEFAULT: 'hsl(var(--ok))',
+  				soft: 'hsl(var(--ok-soft))'
+  			},
+  			warn: {
+  				DEFAULT: 'hsl(var(--warn))',
+  				soft: 'hsl(var(--warn-soft))'
+  			},
+  			bad: {
+  				DEFAULT: 'hsl(var(--bad))',
+  				soft: 'hsl(var(--bad-soft))'
+  			},
   			hero: 'hsl(var(--hero-bg))',
   			surface: 'hsl(var(--surface))',
   			'footer-bg': 'hsl(var(--footer-bg))',
@@ -99,36 +116,9 @@ export default {
   			'2xl': 'var(--shadow-2xl)'
   		},
   		fontFamily: {
-  			sans: [
-  				'Work Sans',
-  				'ui-sans-serif',
-  				'system-ui',
-  				'sans-serif',
-  				'Apple Color Emoji',
-  				'Segoe UI Emoji',
-  				'Segoe UI Symbol',
-  				'Noto Color Emoji'
-  			],
-  			serif: [
-  				'Lora',
-  				'ui-serif',
-  				'Georgia',
-  				'Cambria',
-  				'Times New Roman',
-  				'Times',
-  				'serif'
-  			],
-  			mono: [
-  				'Inconsolata',
-  				'ui-monospace',
-  				'SFMono-Regular',
-  				'Menlo',
-  				'Monaco',
-  				'Consolas',
-  				'Liberation Mono',
-  				'Courier New',
-  				'monospace'
-  			]
+  			sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif', 'Apple Color Emoji', 'Segoe UI Emoji'],
+  			display: ['Manrope', 'Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+  			mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
   		}
   	}
   },

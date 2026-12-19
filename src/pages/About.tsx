@@ -2,10 +2,11 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import QuoteForm from "@/components/QuoteForm";
 import { Button } from "@/components/ui/button";
-import { Bot, Eye, Zap } from "lucide-react";
+import { Link } from "react-router-dom";
+import { Bot, Eye, Ruler, Zap } from "lucide-react";
 
 const whyCards = [
-  { icon: Bot, title: "AI Project Guidance", desc: "Our advisor turns project details into sizing guidance, safety flags, and practical next steps." },
+  { icon: Ruler, title: "Size Helper", desc: "Tell us about the job and see the right size drawn to scale, with a check that it fits your spot and a list of what can't go in." },
   { icon: Eye, title: "Full Transparency", desc: "See exactly what you pay upfront. No hidden fees for fuel, delivery, or pickup — ever." },
   { icon: Zap, title: "Fast & Reliable", desc: "Same-day and next-day delivery available. We show up when we say we will." },
 ];
@@ -80,9 +81,9 @@ const About = () => {
         {/* CTA Banner */}
         <div className="rounded-xl bg-card border border-border p-8 md:p-10 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
           <h3 className="text-xl font-bold text-foreground">Ready to experience the difference?</h3>
-          <a href="/#sizes">
-            <Button className="text-primary-foreground font-bold px-8">Start AI-Guided Quote</Button>
-          </a>
+          <Button asChild variant="cta" className="px-8">
+            <Link to="/size-helper">Find My Size</Link>
+          </Button>
         </div>
 
         <div className="mt-16">

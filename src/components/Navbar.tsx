@@ -5,6 +5,7 @@ import { Menu, Mail } from "lucide-react";
 import { business } from "@/config/business";
 
 const navLinks = [
+  { label: "Size Helper", href: "/size-helper" },
   { label: "Dumpster Sizes", href: "/dumpster-sizes" },
   { label: "Job Type", href: "/job-type" },
   { label: "FAQs", href: "/faqs" },

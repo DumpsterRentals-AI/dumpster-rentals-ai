@@ -1,18 +1,20 @@
 import { useParams, Navigate, Link } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import PlacementTool from "@/components/PlacementTool";
+import DumpsterDiagram from "@/components/DumpsterDiagram";
 import QuoteForm from "@/components/QuoteForm";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, XCircle } from "lucide-react";
+import { formatDims, getSize } from "@/lib/dumpster-sizes";
+import { useStartingPrices } from "@/lib/starting-prices";
+import { formatCurrency } from "@/lib/booking";
 
+/** Page copy per size. Dimensions come from dumpster-sizes.ts and prices from Supabase. */
 interface SizeData {
   yard: number;
   subheadline: string;
-  price: number;
-  weight: string;
-  days: number;
   desc: string;
-  dims: { length: number; width: number; height: number };
   whatFits: string[];
   whatNot: string[];
   related: string[];
@@ -20,138 +22,105 @@ interface SizeData {
 
 const sizesData: Record<string, SizeData> = {
   "10-yard": {
-    yard: 10, subheadline: "Perfect for small cleanouts and tight spaces.", price: 349, weight: "2 tons", days: 7,
+    yard: 10, subheadline: "Perfect for small cleanouts and tight spaces.",
     desc: "Best for: Small cleanouts, garage cleanups, minor renovations.",
-    dims: { length: 13, width: 8, height: 3.5 },
     whatFits: ["Old furniture", "Small renovation debris", "Garage junk", "Yard waste bags"],
     whatNot: ["Hazardous materials", "Tires", "Batteries", "Paint"],
     related: ["15-yard", "20-yard"],
   },
   "15-yard": {
-    yard: 15, subheadline: "The perfect middle ground for medium cleanouts.", price: 399, weight: "2.5 tons", days: 7,
+    yard: 15, subheadline: "The perfect middle ground for medium cleanouts.",
     desc: "Best for: Medium cleanouts, small remodels, yard waste removal.",
-    dims: { length: 16, width: 8, height: 4 },
     whatFits: ["Appliances", "Flooring", "Medium renovation debris", "Yard waste"],
     whatNot: ["Hazardous materials", "Tires", "Batteries", "Paint"],
     related: ["10-yard", "20-yard"],
   },
   "20-yard": {
-    yard: 20, subheadline: "Our most popular size for home and commercial projects.", price: 449, weight: "3 tons", days: 10,
+    yard: 20, subheadline: "Our most popular size for home and commercial projects.",
     desc: "Best for: Medium remodels, roofing jobs, basement and attic cleanouts.",
-    dims: { length: 22, width: 8, height: 3.5 },
     whatFits: ["Roofing shingles", "Flooring", "Drywall", "Furniture", "General debris"],
     whatNot: ["Hazardous materials", "Tires", "Batteries", "Paint"],
     related: ["15-yard", "30-yard"],
   },
   "30-yard": {
-    yard: 30, subheadline: "Built for large construction and major renovation projects.", price: 549, weight: "4 tons", days: 10,
+    yard: 30, subheadline: "Built for large construction and major renovation projects.",
     desc: "Best for: Large construction, major renovations, demolition jobs.",
-    dims: { length: 22, width: 8, height: 5.5 },
-    whatFits: ["Concrete", "Lumber", "Large amounts of debris", "Demolition waste"],
+    whatFits: ["Framing and siding", "Lumber", "Large amounts of debris", "Demolition waste"],
     whatNot: ["Hazardous materials", "Tires", "Batteries", "Paint"],
     related: ["20-yard", "40-yard"],
   },
   "40-yard": {
-    yard: 40, subheadline: "Maximum capacity for major commercial projects.", price: 649, weight: "5 tons", days: 14,
+    yard: 40, subheadline: "Maximum capacity for major commercial projects.",
     desc: "Best for: Major commercial projects, dock loading, machinery assistance.",
-    dims: { length: 22, width: 8, height: 8 },
-    whatFits: ["Large scale demolition", "Commercial cleanouts", "Heavy construction debris"],
+    whatFits: ["Large scale demolition", "Commercial cleanouts", "Bulky construction debris"],
     whatNot: ["Hazardous materials", "Tires", "Batteries", "Paint"],
     related: ["30-yard"],
   },
 };
 
-const DumpsterIllustration = ({ dims }: { dims: { length: number; width: number; height: number } }) => {
-  const green = "#3ecf8e";
-  const maxH = 8, minH = 3.5;
-  const isLong = dims.length >= 20;
-  const bodyW = isLong ? 120 : 85;
-  const bodyH = 25 + ((dims.height - minH) / (maxH - minH)) * 50;
-  const depthX = 24, depthY = 16;
-  const svgW = 220, svgH = 160;
-  const bx = 20, by = svgH - 35 - bodyH;
-
-  const frontBL = { x: bx, y: by + bodyH };
-  const frontBR = { x: bx + bodyW, y: by + bodyH };
-  const frontTR = { x: bx + bodyW, y: by };
-  const frontTL = { x: bx, y: by };
-  const topTL = { x: frontTL.x + depthX, y: frontTL.y - depthY };
-  const topTR = { x: frontTR.x + depthX, y: frontTR.y - depthY };
-  const sideBR = { x: frontBR.x + depthX, y: frontBR.y - depthY };
-  const personX = frontBR.x + depthX + 20;
-  const personFeetY = frontBL.y;
-  const personH = (5.75 / dims.height) * bodyH;
-  const personTopY = personFeetY - personH;
-  const ag = 10;
-
-  return (
-    <svg viewBox={`0 0 ${svgW} ${svgH}`} className="w-full max-w-sm mx-auto h-40 mb-6" fill="none">
-      <polygon points={`${frontBL.x},${frontBL.y} ${frontBR.x},${frontBR.y} ${frontTR.x},${frontTR.y} ${frontTL.x},${frontTL.y}`} stroke={green} strokeWidth="1.5" />
-      <polygon points={`${frontTL.x},${frontTL.y} ${topTL.x},${topTL.y} ${topTR.x},${topTR.y} ${frontTR.x},${frontTR.y}`} stroke={green} strokeWidth="1.5" />
-      <polygon points={`${frontTR.x},${frontTR.y} ${topTR.x},${topTR.y} ${sideBR.x},${sideBR.y} ${frontBR.x},${frontBR.y}`} stroke={green} strokeWidth="1.5" />
-      {[0.33, 0.66].map((f, i) => {
-        const ly = frontTL.y + (frontBL.y - frontTL.y) * f;
-        return <line key={i} x1={frontTL.x} y1={ly} x2={frontTR.x} y2={ly} stroke={green} strokeWidth="0.7" opacity="0.4" />;
-      })}
-      <line x1={frontBR.x + ag} y1={frontBR.y} x2={frontBR.x + ag} y2={frontTR.y} stroke={green} strokeWidth="0.8" />
-      <text x={frontBR.x + ag + 4} y={(frontBR.y + frontTR.y) / 2 + 1} fill={green} fontSize="8" dominantBaseline="middle">{dims.height}'H</text>
-      <line x1={frontBL.x} y1={frontBL.y + ag} x2={frontBR.x} y2={frontBR.y + ag} stroke={green} strokeWidth="0.8" />
-      <text x={(frontBL.x + frontBR.x) / 2} y={frontBL.y + ag + 10} fill={green} fontSize="8" textAnchor="middle">{dims.length}'L × {dims.width}'W</text>
-      <circle cx={personX} cy={personTopY + 4} r="4" stroke={green} strokeWidth="1" fill="none" />
-      <line x1={personX} y1={personTopY + 8} x2={personX} y2={personFeetY - personH * 0.35} stroke={green} strokeWidth="1" />
-      <line x1={personX - 6} y1={personTopY + 16} x2={personX + 6} y2={personTopY + 16} stroke={green} strokeWidth="1" />
-      <line x1={personX} y1={personFeetY - personH * 0.35} x2={personX - 5} y2={personFeetY} stroke={green} strokeWidth="1" />
-      <line x1={personX} y1={personFeetY - personH * 0.35} x2={personX + 5} y2={personFeetY} stroke={green} strokeWidth="1" />
-      <text x={personX} y={personFeetY + 10} fill={green} fontSize="7" textAnchor="middle">5'9"</text>
-    </svg>
-  );
-};
-
 const DumpsterSizeDetail = () => {
   const { size } = useParams<{ size: string }>();
   const data = size ? sizesData[size] : null;
+  const prices = useStartingPrices();
 
   if (!data) return <Navigate to="/dumpster-sizes" replace />;
+
+  const dims = getSize(data.yard);
+  const from = prices.data?.[data.yard];
 
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="container mx-auto px-4 py-16 md:py-24 max-w-5xl">
+      <main className="container mx-auto px-4 py-12 md:py-16 max-w-5xl">
         {/* Header */}
-        <div className="text-center mb-10">
+        <div className="text-center mb-8">
           <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-3">{data.yard}-Yard Dumpster Rental</h1>
           <p className="text-muted-foreground text-lg">{data.subheadline}</p>
         </div>
 
-        {/* Illustration */}
-        <DumpsterIllustration dims={data.dims} />
+        {/* Side view, to scale */}
+        <div className="max-w-2xl mx-auto mb-8 rounded-xl border border-border bg-card p-4">
+          <DumpsterDiagram yards={data.yard} sharedScale={false} />
+          <p className="text-center text-xs text-muted-foreground">Side view, drawn to scale next to a person 5 ft 9 in tall.</p>
+        </div>
 
         {/* Specs bar */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-10 max-w-3xl mx-auto">
-          <div className="bg-card border border-border rounded-xl py-5 text-center">
-            <p className="text-xl font-bold text-primary">${data.price}+</p>
-            <p className="text-xs text-muted-foreground mt-1">Starting At</p>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-3 max-w-3xl mx-auto">
+          <div className="bg-card border border-border rounded-xl py-5 px-2 text-center">
+            <p className="text-xl font-bold text-primary min-h-7">
+              {from ? formatCurrency(from) : prices.isLoading ? "" : "Ask us"}
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">{from || prices.isLoading ? "Starting At" : "For a Quote"}</p>
           </div>
-          <div className="bg-card border border-border rounded-xl py-5 text-center">
-            <p className="text-xl font-bold text-primary">{data.weight}</p>
-            <p className="text-xs text-muted-foreground mt-1">Weight Included</p>
+          <div className="bg-card border border-border rounded-xl py-5 px-2 text-center">
+            <p className="text-xl font-bold text-primary">{formatDims(dims)}</p>
+            <p className="text-xs text-muted-foreground mt-1">Length × Width × Height</p>
           </div>
-          <div className="bg-card border border-border rounded-xl py-5 text-center">
-            <p className="text-xl font-bold text-primary">{data.days} days</p>
-            <p className="text-xs text-muted-foreground mt-1">Rental Period</p>
+          <div className="bg-card border border-border rounded-xl py-5 px-2 text-center">
+            <p className="text-xl font-bold text-primary">{dims.pickupLoads} loads</p>
+            <p className="text-xs text-muted-foreground mt-1">Pickup Trucks It Holds</p>
           </div>
-          <div className="bg-card border border-border rounded-xl py-5 text-center">
-            <p className="text-xl font-bold text-primary">{data.dims.length}' × {data.dims.width}' × {data.dims.height}'</p>
-            <p className="text-xs text-muted-foreground mt-1">Dimensions</p>
+          <div className="bg-card border border-border rounded-xl py-5 px-2 text-center">
+            <p className="text-xl font-bold text-primary">{dims.typicalTons} tons</p>
+            <p className="text-xs text-muted-foreground mt-1">Typical Load</p>
           </div>
         </div>
+        <p className="text-center text-xs text-muted-foreground max-w-2xl mx-auto mb-8">
+          “Starting at” is our lowest current price for this size. Your price, rental period and included weight depend
+          on your ZIP and are shown before you book.
+        </p>
 
         {/* Book CTA */}
-        <div className="flex justify-center mb-12">
-          <Link to={`/book?size=${data.yard}`}>
-            <Button className="font-bold px-10 py-6 text-base">Book This Size</Button>
-          </Link>
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-12">
+          <Button variant="cta" className="font-bold px-10 py-6 text-base" asChild>
+            <Link to={`/book?size=${data.yard}`}>Book This Size</Link>
+          </Button>
+          <Button variant="outline" className="py-6 border-primary text-primary hover:bg-secondary hover:text-primary" asChild>
+            <Link to="/size-helper">Not sure? Use the size helper</Link>
+          </Button>
         </div>
+
+        <PlacementTool sizeYards={data.yard} className="mb-12 max-w-5xl mx-auto" />
 
         {/* Description */}
         <p className="text-muted-foreground text-center max-w-2xl mx-auto mb-12 leading-relaxed">{data.desc}</p>
@@ -160,12 +129,12 @@ const DumpsterSizeDetail = () => {
         <div className="grid md:grid-cols-2 gap-6 mb-16 max-w-3xl mx-auto">
           <div className="bg-card border border-border rounded-xl p-6">
             <h2 className="text-lg font-bold text-foreground mb-4 flex items-center gap-2">
-              <CheckCircle className="h-5 w-5 text-primary" /> What Fits
+              <CheckCircle className="h-5 w-5 text-ok" /> What Fits
             </h2>
             <ul className="space-y-2">
               {data.whatFits.map((item) => (
                 <li key={item} className="text-sm text-muted-foreground flex items-center gap-2">
-                  <span className="text-primary">•</span> {item}
+                  <span className="text-ok">•</span> {item}
                 </li>
               ))}
             </ul>
@@ -181,6 +150,9 @@ const DumpsterSizeDetail = () => {
                 </li>
               ))}
             </ul>
+            <Link to="/faqs" className="mt-4 inline-block text-sm font-medium text-primary hover:underline">
+              See the full list
+            </Link>
           </div>
         </div>
 
@@ -199,7 +171,7 @@ const DumpsterSizeDetail = () => {
                 <Link key={rel} to={`/dumpster-sizes/${rel}`} className="bg-card border border-border rounded-xl p-5 text-center hover:border-primary transition-colors min-w-[140px]">
                   <p className="text-2xl font-bold text-primary">{relData.yard}</p>
                   <p className="text-xs text-muted-foreground">Yard</p>
-                  <p className="text-xs text-muted-foreground mt-1">{relData.weight} included</p>
+                  <p className="text-xs text-muted-foreground mt-1">{formatDims(getSize(relData.yard))}</p>
                 </Link>
               );
             })}

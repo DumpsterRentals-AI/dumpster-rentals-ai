@@ -1,0 +1,263 @@
+/**
+ * Browser side of card payment.
+ *
+ * The amount is never decided here. The `order-checkout` function works it out
+ * from the price list and opens a Stripe payment page; the customer comes back
+ * to /order/payment, where `order-payment` says how it ended.
+ */
+import { supabase } from "@/integrations/supabase/client";
+
+/** Why a payment page could not be opened. */
+export type CheckoutProblem = "paid" | "processing" | "cancelled" | "price" | "unavailable" | "failed";
+
+export type CheckoutStart = { url: string } | { problem: CheckoutProblem };
+
+export type PaymentStatus = {
+  status: "paid" | "open" | "expired" | "processing";
+  orderId: string;
+  orderNumber: string | null;
+  total: number;
+  card: { brand: string | null; last4: string | null } | null;
+};
+
+const ORDER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const SESSION_ID = /^cs_[A-Za-z0-9_]{8,250}$/;
+
+export const isOrderId = (value: unknown): value is string => typeof value === "string" && ORDER_ID.test(value);
+export const isSessionId = (value: unknown): value is string => typeof value === "string" && SESSION_ID.test(value);
+
+/** Turn the function's refusal code into the short list the pages handle. */
+export function problemFromCode(code: unknown): CheckoutProblem {
+  switch (code) {
+    case "paid":
+    case "processing":
+    case "cancelled":
+      return code;
+    case "no-price":
+    case "price-changed":
+      return "price";
+    case "not-set-up":
+      return "unavailable";
+    default:
+      return "failed";
+  }
+}
+
+/** What to tell the customer, and whether pressing "Pay now" again can help. */
+export function problemText(problem: CheckoutProblem): { text: string; canRetry: boolean } {
+  switch (problem) {
+    case "paid":
+      return { text: "This order is already paid. There's nothing more to do.", canRetry: false };
+    case "processing":
+      return {
+        text: "A payment for this order is still going through. Give it a minute before trying again.",
+        canRetry: true,
+      };
+    case "cancelled":
+      return { text: "This order was cancelled, so it can't be paid online.", canRetry: false };
+    case "price":
+      return {
+        text: "The price for this order changed after you booked, so we did not open a payment page. Please call us and we'll sort it out.",
+        canRetry: false,
+      };
+    case "unavailable":
+      return {
+        text: "Card payment isn't available online right now. Your order is saved. Please call us to arrange payment.",
+        canRetry: false,
+      };
+    default:
+      return { text: "We couldn't open the payment page. Please try again.", canRetry: true };
+  }
+}
+
+/** Read the reply to "open a payment page". Only a secure web address is accepted. */
+export function readCheckoutStart(data: unknown): CheckoutStart {
+  const url = (data as { url?: unknown } | null)?.url;
+  if (typeof url === "string") {
+    try {
+      if (new URL(url).protocol === "https:") return { url };
+    } catch {
+      // Not an address at all.
+    }
+  }
+  return { problem: "failed" };
+}
+
+const STATUSES = ["paid", "open", "expired", "processing"] as const;
+
+/** Read the reply to "how did this payment end?". Null when it is not a usable answer. */
+export function readPaymentStatus(data: unknown): PaymentStatus | null {
+  const d = data as Record<string, unknown> | null;
+  const status = STATUSES.find((s) => s === d?.status);
+  if (!d || !status || !isOrderId(d.orderId)) return null;
+  const total = Number(d.total);
+  if (!Number.isFinite(total) || total < 0) return null;
+  const card = d.card as { brand?: unknown; last4?: unknown } | null | undefined;
+  return {
+    status,
+    orderId: d.orderId,
+    orderNumber: typeof d.orderNumber === "string" && d.orderNumber ? d.orderNumber : null,
+    total,
+    card: card
+      ? {
+          brand: typeof card.brand === "string" ? card.brand : null,
+          last4: typeof card.last4 === "string" ? card.last4 : null,
+        }
+      : null,
+  };
+}
+
+/** The function answers a refusal with { code }. Pull it out of the failed call. */
+async function refusalCode(error: unknown): Promise<string | null> {
+  const context = (error as { context?: unknown } | null)?.context;
+  if (!(context instanceof Response)) return null;
+  try {
+    const body = (await context.clone().json()) as { code?: unknown } | null;
+    return typeof body?.code === "string" ? body.code : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Is card payment set up on this site? False on any doubt, so booking carries on without it. */
+export async function checkoutEnabled(): Promise<boolean> {
+  try {
+    const { data, error } = await supabase.functions.invoke("order-checkout", {
+      body: { check: true },
+      timeout: 8_000,
+    });
+    return !error && (data as { enabled?: unknown } | null)?.enabled === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Ask for a payment page for a saved order. */
+export async function startCheckout(orderId: string): Promise<CheckoutStart> {
+  try {
+    const { data, error } = await supabase.functions.invoke("order-checkout", {
+      body: { orderId, origin: window.location.origin },
+      timeout: 20_000,
+    });
+    if (error) return { problem: problemFromCode(await refusalCode(error)) };
+    return readCheckoutStart(data);
+  } catch {
+    return { problem: "failed" };
+  }
+}
+
+/** How did the payment page end? Null when it could not be checked. */
+export async function fetchPaymentStatus(sessionId: string): Promise<PaymentStatus | null> {
+  try {
+    const { data, error } = await supabase.functions.invoke("order-payment", {
+      body: { sessionId },
+      timeout: 20_000,
+    });
+    return error ? null : readPaymentStatus(data);
+  } catch {
+    return null;
+  }
+}
+
+/** The order's number and total, to show beside the "Pay now" button. */
+export async function fetchOrderBrief(orderId: string): Promise<{ orderNumber: string | null; total: number } | null> {
+  try {
+    const { data, error } = await supabase
+      .from("orders")
+      .select("order_number,total_est")
+      .eq("id", orderId)
+      .maybeSingle();
+    if (error || !data) return null;
+    return { orderNumber: data.order_number ?? null, total: Number(data.total_est) || 0 };
+  } catch {
+    return null;
+  }
+}
+
+/* ---------- what this browser tab remembers about the order ---------- */
+
+export const ORDER_SUMMARY_KEY = "dra-order-summary";
+
+/**
+ * Kept for this tab only, so the page the customer returns to after paying can
+ * offer the calendar file. No name, phone, email or address is stored.
+ */
+export type OrderSummary = {
+  orderId: string;
+  orderNumber: string;
+  total: number;
+  sizeYards: number;
+  /** "YYYY-MM-DD" */
+  deliveryDate: string;
+  rentalDays: number;
+  spot: "driveway" | "street";
+  paid?: boolean;
+};
+
+export function saveOrderSummary(summary: OrderSummary): void {
+  try {
+    sessionStorage.setItem(ORDER_SUMMARY_KEY, JSON.stringify(summary));
+  } catch {
+    // Private browsing can block storage. Payment still works without it.
+  }
+}
+
+export function readOrderSummary(): OrderSummary | null {
+  try {
+    const raw = sessionStorage.getItem(ORDER_SUMMARY_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw) as Partial<OrderSummary> | null;
+    if (
+      !s ||
+      !isOrderId(s.orderId) ||
+      typeof s.orderNumber !== "string" ||
+      typeof s.total !== "number" ||
+      typeof s.sizeYards !== "number" ||
+      typeof s.deliveryDate !== "string" ||
+      typeof s.rentalDays !== "number"
+    ) {
+      return null;
+    }
+    return {
+      orderId: s.orderId,
+      orderNumber: s.orderNumber,
+      total: s.total,
+      sizeYards: s.sizeYards,
+      deliveryDate: s.deliveryDate,
+      rentalDays: s.rentalDays,
+      spot: s.spot === "street" ? "street" : "driveway",
+      paid: s.paid === true,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/** Stop reminding the customer to pay once the payment is in. */
+export function markOrderPaid(orderId: string): void {
+  const summary = readOrderSummary();
+  if (summary && summary.orderId === orderId && !summary.paid) saveOrderSummary({ ...summary, paid: true });
+}
+
+/* ---------- display ---------- */
+
+const money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+
+/** Exact dollars and cents, for amounts that are charged to a card. */
+export const formatMoney = (n: number): string => money.format(Number(n) || 0);
+
+const CARD_NAMES: Record<string, string> = {
+  visa: "Visa",
+  mastercard: "Mastercard",
+  amex: "American Express",
+  discover: "Discover",
+  diners: "Diners Club",
+  jcb: "JCB",
+  unionpay: "UnionPay",
+};
+
+/** "Visa ending in 4242". Null when the card's last digits are not known. */
+export function cardLabel(card: PaymentStatus["card"]): string | null {
+  if (!card?.last4 || !/^\d{4}$/.test(card.last4)) return null;
+  return `${CARD_NAMES[card.brand ?? ""] ?? "Card"} ending in ${card.last4}`;
+}

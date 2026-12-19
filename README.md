@@ -1,26 +1,17 @@
 # DumpsterRentals.AI
 
-DumpsterRentals.AI is a Vite, React, TypeScript, shadcn/ui, Tailwind CSS, and Supabase lead-generation app for local dumpster rental quotes.
+DumpsterRentals.AI is a Vite, React, TypeScript, shadcn/ui, Tailwind CSS, and Supabase app for local dumpster rental quotes and bookings.
 
-The app now includes an AI Project Advisor that turns quote inputs into size guidance, disposal alerts, and scheduling next steps. The browser calls a Supabase Edge Function so model credentials stay server-side.
+Customers pick a size with the size helper (`/size-helper`), mark where the dumpster goes, and book (`/book`). Prices come from the Supabase `pricing_public` table and are never written into the code.
 
 ## Local development
 
+```sh
 npm i
 npm run dev
-
-## AI advisor
-
-The AI advisor is implemented at `supabase/functions/ai-project-advisor/index.ts`.
-
-Deploy it with the Supabase CLI and set an OpenAI key as a Supabase secret:
-
-```sh
-supabase functions deploy ai-project-advisor
-supabase secrets set OPENAI_API_KEY=...
 ```
 
-If `OPENAI_API_KEY` is not configured, the function returns deterministic rules-based guidance so the user experience remains usable.
+The dev server runs on http://localhost:8080.
 
 ## Scripts
 
@@ -29,8 +20,74 @@ If `OPENAI_API_KEY` is not configured, the function returns deterministic rules-
 - `npm run lint` - lint
 - `npm test` - run Vitest
 
+## Size helper estimates (Claude)
+
+Two Supabase Edge Functions size a project from a description, a photo, or a list of items:
+
+- `supabase/functions/size-estimate/index.ts`
+- `supabase/functions/size-items/index.ts`
+
+Deploy them with the Supabase CLI and store an Anthropic API key as a Supabase secret. The key stays on the server and never reaches the browser.
+
+```sh
+supabase functions deploy size-estimate
+supabase functions deploy size-items
+supabase secrets set ANTHROPIC_API_KEY=...
+```
+
+Without the key the functions answer "not set up" and the size helper uses its built-in estimate, so the page keeps working. `ESTIMATE_MODEL` and `ITEMS_MODEL` are optional secrets that change the model each function uses.
+
+## Satellite placement tool (Google Maps)
+
+With a Google Maps browser key, the placement step shows an aerial photo of the delivery address and lets the customer drag a to-scale dumpster onto the spot. The driver gets a link to the marked spot (`/placement`).
+
+1. In Google Cloud, enable "Maps JavaScript API" and "Geocoding API".
+2. Create a key for the website. Under "Application restrictions" choose "Websites" and add every address the site is served from. Under "API restrictions" allow only those two APIs.
+3. Set the key as `VITE_GOOGLE_MAPS_API_KEY` where the site is built (see `.env.example`), then build again. Vite reads it at build time.
+
+A browser key is visible to every visitor, so the website restriction is what protects it. Without the key the site shows the measured driveway checker and never calls Google.
+
+## Card payment at booking (Stripe)
+
+When this is set up, the last booking button becomes "Continue to payment". The order is saved first, then the customer pays on Stripe's own page and comes back to `/order/payment`. The site never handles a card number.
+
+```
+/book  ->  order saved  ->  order-checkout  ->  Stripe payment page  ->  /order/payment
+                            (works out the amount                         (order-payment asks Stripe
+                             from the price list)                          how it ended and records it)
+```
+
+The amount is worked out on the server from `dra_pricing` and `service_areas`. The browser only says which order to pay for. If the total saved with the order doesn't match the price list, no payment page is opened.
+
+Three Supabase Edge Functions do the work:
+
+- `supabase/functions/order-checkout` opens the payment page.
+- `supabase/functions/order-payment` tells the returning customer how the payment ended and records it in the `payments` table.
+- `supabase/functions/order-payment-webhook` records the payment when the customer pays but closes the tab before coming back. Stripe calls it, so it checks Stripe's signature instead of a Supabase login (`verify_jwt = false` in `supabase/config.toml`).
+
+To switch it on:
+
+1. Apply `supabase/migrations/20261219100000_fix_payments_allowed_values.sql`. Until then the `payments` table refuses the status `captured`.
+2. Deploy the functions:
+
+   ```sh
+   supabase functions deploy order-checkout
+   supabase functions deploy order-payment
+   supabase functions deploy order-payment-webhook --no-verify-jwt
+   ```
+
+3. Make sure a Stripe secret key is stored as a Supabase secret. The functions read `STRIPE_CHECKOUT_KEY` first and fall back to `STRIPE_SECRET_KEY`. A live key switches payments on. A test key (`sk_test_...`) declines real cards, so it is ignored unless the secret `CHECKOUT_ALLOW_TEST_KEY` is set to `true`. With that set you can run the whole flow with Stripe's test card 4242 4242 4242 4242; remove it before real customers use the site.
+4. In Stripe, add a webhook endpoint for `https://<project-ref>.supabase.co/functions/v1/order-payment-webhook` with the events `checkout.session.completed` and `checkout.session.expired`. Store its signing secret as the Supabase secret `STRIPE_ORDER_WEBHOOK_SECRET`.
+5. The site addresses allowed to start a payment are listed in `supabase/functions/_shared/site-origins.ts`. Add a new domain there, or put it in the `CHECKOUT_ALLOWED_ORIGINS` secret (comma separated).
+
+Without a Stripe key, or before the functions are deployed, booking works as before: the button says "Place Order" and no payment is taken.
+
+An order is paid when it has a row in `payments` with status `captured`. An order with no such row was saved but not paid, so check before dispatching. Refunds are made in the Stripe dashboard. Saving a card for later charges (extra weight, extra days) is not included.
+
+`vercel.json` sends every address to the app, which the return from Stripe (`/order/payment`) and the driver link (`/placement`) both need.
+
 ## Deployment
 
 The current live site is available at https://dumpsterrentalsai.vercel.app/.
 
-Publish the frontend through Lovable, Vercel, or any Vite-compatible static host. Deploy the Supabase Edge Function separately before relying on live model output.
+Publish the frontend through Vercel or any Vite-compatible static host. Deploy the Supabase Edge Functions separately before relying on live model output.

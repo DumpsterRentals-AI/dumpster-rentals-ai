@@ -1,18 +1,24 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
+  CalendarPlus,
   CheckCircle,
+  CreditCard,
   Loader2,
+  Lock,
   XCircle,
   Truck,
   ArrowLeft,
   Phone,
+  Ruler,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import PlacementTool from "@/components/PlacementTool";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -27,16 +33,24 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import {
+  CUSTOMER_TYPES,
+  DEADLINE_OPTIONS,
+  KEEP_DAY_OPTIONS,
   PROJECT_TYPES,
+  SPOT_CLEAR_TEXT,
   TIME_PREFERENCES,
   type ProjectType,
   type SizeOption,
+  buildOrderNotes,
   computePricing,
   fetchSizeOptions,
   formatCurrency,
   isServiceable,
+  readHelperHandoff,
   submitBooking,
 } from "@/lib/booking";
+import { checkoutEnabled, formatMoney, readOrderSummary, saveOrderSummary } from "@/lib/payments";
+import { downloadCalendar } from "@/lib/size-helper/calendar";
 
 const wasteTypes = [
   "General Waste",
@@ -75,6 +89,10 @@ const bookingSchema = z.object({
   timePreference: z.string().optional(),
   placementNotes: z.string().optional(),
   streetPermitNeeded: z.boolean(),
+  keepDays: z.string(),
+  deadline: z.string(),
+  customerType: z.enum(CUSTOMER_TYPES),
+  spotClear: z.boolean().refine((v) => v, "Please confirm the spot will be clear."),
 });
 
 type BookingFormValues = z.infer<typeof bookingSchema>;
@@ -83,6 +101,7 @@ type Step = "details" | "review" | "done";
 
 const Book = () => {
   const [params] = useSearchParams();
+  const navigate = useNavigate();
   const initialZip = (params.get("zip") ?? "").replace(/\D/g, "").slice(0, 5);
   const initialSize = Number(params.get("size")?.replace(/\D/g, "")) || null;
   const initialDebris = (params.get("debris") ?? "")
@@ -90,6 +109,12 @@ const Book = () => {
     .map((d) => d.trim())
     .filter((d) => wasteTypes.includes(d));
   const initialProject = (params.get("project") ?? "residential") as ProjectType;
+  // The plan the size helper saved for this tab, if the customer came from there.
+  const [handoff] = useState(() => (params.get("from") === "helper" ? readHelperHandoff() : null));
+  // The helper already covered the spot, so the checker stays folded until asked for.
+  const [showChecker, setShowChecker] = useState(!handoff?.placementNotes);
+  // The street address as last finished typing, so the aerial photo is not looked up on every keystroke.
+  const [mapAddress, setMapAddress] = useState(handoff?.address ?? "");
 
   const [zip, setZip] = useState(initialZip);
   const [zipInput, setZipInput] = useState(initialZip);
@@ -112,13 +137,31 @@ const Book = () => {
       customerPhone: "",
       customerEmail: "",
       companyName: "",
-      address: "",
+      address: handoff?.address ?? "",
       projectType: projectTypeValues.includes(initialProject) ? initialProject : "residential",
       deliveryDate: "",
       timePreference: "any",
-      placementNotes: "",
-      streetPermitNeeded: false,
+      placementNotes: handoff?.placementNotes ?? "",
+      streetPermitNeeded: handoff?.streetPlacement ?? false,
+      keepDays: "10",
+      deadline: "none",
+      customerType: "Homeowner",
+      spotClear: false,
     },
+  });
+
+  // Card payment is offered only when it is set up. Otherwise booking works as it always has.
+  const { data: payOnline = false } = useQuery({
+    queryKey: ["checkout-enabled"],
+    queryFn: checkoutEnabled,
+    enabled: pricingState === "ok",
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  // An order saved earlier in this tab that still needs paying, so the customer doesn't book it twice.
+  const [unpaidOrder] = useState(() => {
+    const saved = readOrderSummary();
+    return saved && !saved.paid ? saved : null;
   });
 
   const loadPricing = async (zipToLoad: string) => {
@@ -192,9 +235,34 @@ const Book = () => {
         address: v.address,
         deliveryDate: v.deliveryDate,
         timePreference: v.timePreference,
-        placementNotes: v.placementNotes || undefined,
+        placementNotes:
+          buildOrderNotes({
+            placementNotes: v.placementNotes,
+            customerType: v.customerType,
+            keepDays: Number(v.keepDays),
+            includedDays: selectedSize.rental_period_days,
+            deadline: v.deadline === "none" ? "" : v.deadline,
+            loadSummary: handoff?.loadSummary,
+            flaggedItems: handoff?.flaggedItems,
+            spotConfirmedClear: v.spotClear,
+          }) || undefined,
         streetPermitNeeded: v.streetPermitNeeded,
       });
+      if (payOnline && result.orderId) {
+        saveOrderSummary({
+          orderId: result.orderId,
+          orderNumber: result.orderNumber,
+          total: result.total,
+          sizeYards: selectedSize.size_yards,
+          deliveryDate: v.deliveryDate,
+          rentalDays: selectedSize.rental_period_days ?? Number(v.keepDays),
+          spot: v.streetPermitNeeded ? "street" : "driveway",
+        });
+        // The order is saved. The payment page takes it from here, and replaces
+        // this page in the history so Back can't lead to booking it twice.
+        navigate(`/order/payment?order=${result.orderId}`, { replace: true, state: { start: true } });
+        return;
+      }
       setOrderResult(result);
       setStep("done");
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -206,6 +274,22 @@ const Book = () => {
   };
 
   const values = form.getValues();
+  // Amounts that will be charged to a card are shown to the cent.
+  const price = payOnline ? formatMoney : formatCurrency;
+  const keepDays = Number(form.watch("keepDays"));
+  const includedDays = selectedSize?.rental_period_days ?? null;
+
+  const saveCalendar = () => {
+    if (!selectedSize || !orderResult) return;
+    const saved = downloadCalendar({
+      deliveryDay: values.deliveryDate,
+      rentalDays: includedDays ?? keepDays,
+      sizeName: `${selectedSize.size_yards} yard`,
+      spot: values.streetPermitNeeded ? "street" : "driveway",
+      orderNumber: orderResult.orderNumber,
+    });
+    if (!saved) toast.error("We couldn't create the calendar file.");
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -225,7 +309,7 @@ const Book = () => {
         {/* CONFIRMATION */}
         {step === "done" && orderResult ? (
           <div className="bg-card border border-border rounded-xl p-8 md:p-10 text-center shadow-lg">
-            <CheckCircle className="h-14 w-14 text-primary mx-auto mb-4" />
+            <CheckCircle className="h-14 w-14 text-ok mx-auto mb-4" />
             <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-2">Order Confirmed!</h1>
             <p className="text-muted-foreground mb-6">
               Thanks, {values.customerName.split(" ")[0]}. We've received your booking and will
@@ -253,9 +337,14 @@ const Book = () => {
                 <span className="text-foreground font-medium">{values.deliveryDate}</span>
               </div>
             </div>
-            <Link to="/">
-              <Button className="font-bold">Back to Home</Button>
-            </Link>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+              <Button variant="outline" className="font-semibold" onClick={saveCalendar}>
+                <CalendarPlus /> Add delivery and pickup to my calendar
+              </Button>
+              <Button className="font-bold" asChild>
+                <Link to="/">Back to Home</Link>
+              </Button>
+            </div>
           </div>
         ) : (
           <>
@@ -278,6 +367,38 @@ const Book = () => {
 
             {step === "details" && (
               <form onSubmit={goToReview} className="space-y-8">
+                {unpaidOrder ? (
+                  <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-warn-soft p-4 text-sm">
+                    <CreditCard className="h-5 w-5 shrink-0 text-warn" />
+                    <p className="flex-1 min-w-[200px] text-foreground">
+                      <span className="font-semibold">Order {unpaidOrder.orderNumber} is saved but not paid yet.</span>{" "}
+                      No need to book it again.
+                    </p>
+                    <Button type="button" variant="outline" size="sm" className="font-semibold" asChild>
+                      <Link to={`/order/payment?order=${unpaidOrder.orderId}`}>Finish paying</Link>
+                    </Button>
+                  </div>
+                ) : null}
+                {handoff ? (
+                  <div className="flex gap-3 rounded-xl border border-border bg-secondary p-4 text-sm">
+                    <Ruler className="h-5 w-5 shrink-0 text-primary" />
+                    <div>
+                      <p className="font-semibold text-secondary-foreground">From the size helper</p>
+                      {handoff.loadSummary && <p className="text-foreground">{handoff.loadSummary}</p>}
+                      {handoff.flaggedItems?.length ? (
+                        <p className="text-foreground">Flagged items: {handoff.flaggedItems.join(", ")}</p>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-center text-sm text-muted-foreground">
+                    Not sure which size?{" "}
+                    <Link to="/size-helper" className="font-semibold text-primary hover:underline">
+                      Use the size helper first
+                    </Link>
+                    .
+                  </p>
+                )}
                 {/* ZIP + size selection */}
                 <section className="bg-card border border-border rounded-xl p-6">
                   <h2 className="text-lg font-bold text-foreground mb-4">1. Choose your dumpster</h2>
@@ -348,7 +469,7 @@ const Book = () => {
                             onClick={() => setSelectedSize(opt)}
                             className={`rounded-lg border p-4 text-center transition-colors ${
                               active
-                                ? "border-primary bg-primary/10"
+                                ? "border-primary bg-secondary"
                                 : "border-border bg-background hover:border-primary/60"
                             }`}
                           >
@@ -390,7 +511,7 @@ const Book = () => {
                 {/* Project + schedule */}
                 <section className="bg-card border border-border rounded-xl p-6">
                   <h2 className="text-lg font-bold text-foreground mb-4">2. Project &amp; schedule</h2>
-                  <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-xs uppercase tracking-wide">Project type</Label>
                       <Select
@@ -444,13 +565,74 @@ const Book = () => {
                         </SelectContent>
                       </Select>
                     </div>
+                    <div>
+                      <Label className="text-xs uppercase tracking-wide">How long do you expect to need it?</Label>
+                      <Select value={form.watch("keepDays")} onValueChange={(v) => form.setValue("keepDays", v)}>
+                        <SelectTrigger className="mt-1 bg-background">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {KEEP_DAY_OPTIONS.map((d) => (
+                            <SelectItem key={d} value={String(d)}>
+                              About {d} days
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {includedDays != null && (
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {keepDays > includedDays
+                            ? `Your price includes ${includedDays} days. We'll confirm the extra days with you before delivery.`
+                            : `Your price includes ${includedDays} days.`}
+                        </p>
+                      )}
+                    </div>
+                    <div>
+                      <Label className="text-xs uppercase tracking-wide">Any deadline?</Label>
+                      <Select value={form.watch("deadline")} onValueChange={(v) => form.setValue("deadline", v)}>
+                        <SelectTrigger className="mt-1 bg-background">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">No deadline</SelectItem>
+                          {DEADLINE_OPTIONS.map((d) => (
+                            <SelectItem key={d} value={d}>
+                              {d}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <Label className="text-xs uppercase tracking-wide">I am a</Label>
+                      <div className="mt-1 grid grid-cols-2 gap-2 max-w-sm">
+                        {CUSTOMER_TYPES.map((type) => {
+                          const active = form.watch("customerType") === type;
+                          return (
+                            <button
+                              key={type}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => form.setValue("customerType", type)}
+                              className={`rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
+                                active
+                                  ? "border-primary bg-primary text-primary-foreground"
+                                  : "border-border bg-background text-foreground hover:border-primary"
+                              }`}
+                            >
+                              {type}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
                 </section>
 
                 {/* Contact + address */}
                 <section className="bg-card border border-border rounded-xl p-6">
                   <h2 className="text-lg font-bold text-foreground mb-4">3. Your details</h2>
-                  <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="customerName" className="text-xs uppercase tracking-wide">
                         Full name
@@ -508,11 +690,38 @@ const Book = () => {
                         id="address"
                         placeholder="Street address"
                         className="mt-1 bg-background"
-                        {...form.register("address")}
+                        {...form.register("address", { onBlur: (e) => setMapAddress(e.target.value.trim()) })}
                       />
                       {form.formState.errors.address && (
                         <p className="text-xs text-destructive mt-1">
                           {form.formState.errors.address.message}
+                        </p>
+                      )}
+                    </div>
+                    <div className="sm:col-span-2">
+                      {showChecker ? (
+                        <PlacementTool
+                          address={mapAddress && zip ? `${mapAddress}, ${zip}` : ""}
+                          sizeYards={selectedSize?.size_yards}
+                          availableSizes={sizeOptions.map((o) => o.size_yards)}
+                          onApply={(summary, info) => {
+                            form.setValue("placementNotes", summary, { shouldDirty: true });
+                            if (info.spot === "street") {
+                              form.setValue("streetPermitNeeded", true, { shouldDirty: true });
+                            }
+                          }}
+                          className="bg-background"
+                        />
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          Your spot from the size helper is in the placement notes below.{" "}
+                          <button
+                            type="button"
+                            className="font-semibold text-primary hover:underline"
+                            onClick={() => setShowChecker(true)}
+                          >
+                            Check a different spot
+                          </button>
                         </p>
                       )}
                     </div>
@@ -539,8 +748,23 @@ const Book = () => {
                   </div>
                 </section>
 
+                <div>
+                  <label className="flex items-start gap-2 cursor-pointer text-sm text-foreground">
+                    <Checkbox
+                      className="mt-0.5"
+                      checked={form.watch("spotClear")}
+                      onCheckedChange={(c) => form.setValue("spotClear", c === true, { shouldValidate: true })}
+                    />
+                    {SPOT_CLEAR_TEXT}
+                  </label>
+                  {form.formState.errors.spotClear && (
+                    <p className="text-xs text-destructive mt-1">{form.formState.errors.spotClear.message}</p>
+                  )}
+                </div>
+
                 <Button
                   type="submit"
+                  variant="cta"
                   className="w-full font-bold text-base py-6"
                   disabled={pricingState !== "ok" || !selectedSize}
                 >
@@ -561,14 +785,14 @@ const Book = () => {
                   <dl className="text-sm divide-y divide-border">
                     <div className="flex justify-between py-2">
                       <dt className="text-muted-foreground">Base price</dt>
-                      <dd className="text-foreground">{formatCurrency(pricing.basePrice)}</dd>
+                      <dd className="text-foreground">{price(pricing.basePrice)}</dd>
                     </div>
                     {pricing.taxAmount > 0 && (
                       <div className="flex justify-between py-2">
                         <dt className="text-muted-foreground">
                           Tax ({(pricing.taxRate * 100).toFixed(2)}%)
                         </dt>
-                        <dd className="text-foreground">{formatCurrency(pricing.taxAmount)}</dd>
+                        <dd className="text-foreground">{price(pricing.taxAmount)}</dd>
                       </div>
                     )}
                     {selectedSize.tonnage_included != null && (
@@ -584,8 +808,8 @@ const Book = () => {
                       </div>
                     )}
                     <div className="flex justify-between py-3 text-base font-bold">
-                      <dt className="text-foreground">Estimated total</dt>
-                      <dd className="text-primary">{formatCurrency(pricing.total)}</dd>
+                      <dt className="text-foreground">{payOnline ? "Due today" : "Estimated total"}</dt>
+                      <dd className="text-primary">{price(pricing.total)}</dd>
                     </div>
                   </dl>
                 </section>
@@ -609,8 +833,14 @@ const Book = () => {
                       TIME_PREFERENCES.find((t) => t.value === values.timePreference)?.label ?? "Any time"
                     }
                   />
+                  <Row label="Keeping it" value={`About ${values.keepDays} days`} />
+                  {values.deadline !== "none" ? <Row label="Deadline" value={values.deadline} /> : null}
+                  <Row label="Ordering as" value={values.customerType} />
                   {values.placementNotes ? <Row label="Placement" value={values.placementNotes} /> : null}
                   {values.streetPermitNeeded ? <Row label="Street placement" value="Yes" /> : null}
+                  {handoff?.flaggedItems?.length ? (
+                    <Row label="Flagged items" value={handoff.flaggedItems.join(", ")} />
+                  ) : null}
                 </section>
 
                 <div className="flex flex-col sm:flex-row gap-3">
@@ -625,19 +855,30 @@ const Book = () => {
                   </Button>
                   <Button
                     type="button"
+                    variant="cta"
                     className="sm:flex-1 font-bold"
                     onClick={placeOrder}
                     disabled={submitting}
                   >
                     {submitting ? (
                       <>
-                        <Loader2 className="h-4 w-4 animate-spin mr-2" /> Placing order…
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />{" "}
+                        {payOnline ? "Saving your order…" : "Placing order…"}
+                      </>
+                    ) : payOnline ? (
+                      <>
+                        <Lock className="h-4 w-4" /> Continue to payment · {price(pricing.total)}
                       </>
                     ) : (
                       `Place Order · ${formatCurrency(pricing.total)}`
                     )}
                   </Button>
                 </div>
+                {payOnline ? (
+                  <p className="text-center text-xs text-muted-foreground">
+                    Next you'll pay by card on Stripe's secure page. This site never sees your card number.
+                  </p>
+                ) : null}
                 <p className="text-center text-xs text-muted-foreground flex items-center justify-center gap-1">
                   <Phone className="h-3 w-3" /> Prefer to book by phone? Call (888) 555-1234
                 </p>

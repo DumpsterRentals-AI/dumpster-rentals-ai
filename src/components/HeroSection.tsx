@@ -1,21 +1,20 @@
 import { Link } from "react-router-dom";
 import { Ruler } from "lucide-react";
 import QuoteForm from "@/components/QuoteForm";
-import { useCity } from "@/context/CityContext";
 
 const HeroSection = () => {
-  const { city } = useCity();
-  // "Northern Virginia" already names the state.
-  const place = /virginia/i.test(city) ? city : `${city}, VA`;
-
   return (
     <section className="py-14 md:py-20 bg-hero">
       <div className="container mx-auto px-4 text-center">
-        <h1 className="text-3xl md:text-5xl font-bold mb-4 max-w-3xl mx-auto leading-tight text-foreground">
-          Dumpster Rental in <span className="text-primary">{place}</span>
+        <p className="mb-3 text-xs md:text-sm font-bold uppercase tracking-[0.18em] text-primary">
+          A Modern Dumpster Rental Experience
+        </p>
+        <h1 className="text-3xl md:text-5xl font-extrabold mb-4 max-w-3xl mx-auto leading-tight text-foreground">
+          The easiest way to rent a dumpster for your project.
         </h1>
         <p className="text-base md:text-lg max-w-2xl mx-auto mb-8 text-muted-foreground">
-          See your local price in seconds, check the dumpster fits your driveway, and book online.
+          Tell us what you’re cleaning out and get instant, all-inclusive local pricing in seconds—no phone calls, no
+          guesswork, and no surprise fees.
         </p>
 
         <QuoteForm />

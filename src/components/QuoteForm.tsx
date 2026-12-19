@@ -1,28 +1,14 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
-import { HelpCircle, Loader2, CheckCircle, XCircle } from "lucide-react";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import WasteTypePicker from "@/components/WasteTypePicker";
+import AddressAutocomplete from "@/components/AddressAutocomplete";
+import { suggestAddresses, zipInText, type AddressSuggestion } from "@/lib/address-suggest";
+import { Loader2, CheckCircle, XCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { business } from "@/config/business";
 import { mapWasteTypesToDb } from "@/lib/debris-types";
 import { getZipPricing } from "@/lib/quote-pricing";
 import { toast } from "sonner";
-
-const wasteTypes = [
-  { name: "General Waste", tip: "Household junk, furniture, appliances" },
-  { name: "Yard Waste", tip: "Branches, leaves, grass clippings" },
-  { name: "Concrete/Brick", tip: "Heavy masonry materials" },
-  { name: "Construction", tip: "Lumber, drywall, roofing materials" },
-  { name: "Dirt", tip: "Clean fill dirt and soil" },
-  { name: "Asphalt", tip: "Road and driveway asphalt" },
-];
 
 type QuoteResult = {
   serviceable: boolean;
@@ -34,7 +20,12 @@ type QuoteResult = {
 
 const QuoteForm = () => {
   const [selected, setSelected] = useState<string[]>([]);
+  const [address, setAddress] = useState("");
+  // The suggestion the customer picked, while the box still shows it.
+  const [picked, setPicked] = useState<AddressSuggestion | null>(null);
+  // The ZIP the prices on screen are for.
   const [zip, setZip] = useState("");
+  const [street, setStreet] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<QuoteResult>(null);
 
@@ -49,8 +40,8 @@ const QuoteForm = () => {
       toast.error("Please select at least one waste type.");
       return;
     }
-    if (!/^\d{5}$/.test(zip)) {
-      toast.error("Please enter a valid 5-digit zip code.");
+    if (address.trim().length < 5) {
+      toast.error("Please enter the delivery address.");
       return;
     }
 
@@ -58,6 +49,20 @@ const QuoteForm = () => {
     setResult(null);
 
     try {
+      // Prices go by ZIP: take it from the picked address, the typed text, or one last lookup.
+      let chosen = picked && picked.label === address ? picked : null;
+      let zip = chosen?.zip || zipInText(address);
+      if (!zip) {
+        chosen = (await suggestAddresses(address))[0] ?? null;
+        zip = chosen?.zip ?? "";
+      }
+      if (!zip) {
+        toast.error("We couldn't find that address. Pick it from the list, or add the ZIP code.");
+        return;
+      }
+      setZip(zip);
+      setStreet(chosen?.street || address.split(",")[0].trim());
+
       // Insert quote request
       await supabase.from("quote_requests").insert({
         zip_code: zip,
@@ -98,63 +103,44 @@ const QuoteForm = () => {
 
   return (
     <div className="space-y-6">
-      <div className="relative bg-card rounded-xl border border-border p-6 md:p-8 max-w-2xl mx-auto shadow-lg text-left">
+      <div className="bg-card rounded-xl border border-border p-6 md:p-8 max-w-2xl mx-auto shadow-lg text-left">
         <h3 className="text-lg font-bold text-foreground mb-6">Get an instant price</h3>
 
         <div className="mb-5">
           <span className="text-xs font-bold tracking-wide text-foreground uppercase">
             Waste Type:
           </span>
-          <TooltipProvider delayDuration={200}>
-            <div className="grid grid-cols-2 md:grid-cols-3 gap-x-4 gap-y-3 mt-3">
-              {wasteTypes.map(({ name, tip }) => (
-                <label
-                  key={name}
-                  className="flex items-center gap-2 cursor-pointer text-sm text-foreground"
-                >
-                  <Checkbox
-                    checked={selected.includes(name)}
-                    onCheckedChange={() => toggle(name)}
-                  />
-                  {name}
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <HelpCircle className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
-                    </TooltipTrigger>
-                    <TooltipContent side="top" className="text-xs max-w-[180px]">
-                      {tip}
-                    </TooltipContent>
-                  </Tooltip>
-                </label>
-              ))}
-            </div>
-          </TooltipProvider>
+          <WasteTypePicker selected={selected} onToggle={toggle} className="mt-3" />
         </div>
 
-        <div className="flex items-center gap-3 mb-2">
-          <span className="text-xs font-bold tracking-wide text-foreground uppercase whitespace-nowrap">
-            Zip Code:
-          </span>
-          <Input
-            placeholder="00000"
-            value={zip}
-            onChange={(e) => setZip(e.target.value)}
-            className="max-w-[140px] rounded-full bg-background text-center"
-            maxLength={5}
+        <div className="mb-6">
+          <label htmlFor="quote-address" className="text-xs font-bold tracking-wide text-foreground uppercase">
+            Delivery address:
+          </label>
+          <AddressAutocomplete
+            id="quote-address"
+            value={address}
+            onChange={(text) => {
+              setAddress(text);
+              setPicked(null);
+            }}
+            onPick={setPicked}
+            className="mt-3"
           />
         </div>
 
         <button
+          type="button"
           onClick={handleSubmit}
           disabled={loading}
-          className="absolute -bottom-4 right-6 bg-cta text-cta-foreground hover:bg-cta/90 font-bold text-sm uppercase tracking-wider px-8 py-3 rounded-md shadow-md transition-colors disabled:opacity-50"
+          className="flex min-h-[3.25rem] w-full items-center justify-center rounded-xl bg-cta px-8 py-3 text-base font-bold text-cta-foreground shadow-md transition-colors hover:bg-cta/90 disabled:opacity-50"
         >
-          {loading ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            "Get a Quote"
-          )}
+          {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Get My Instant Quote"}
         </button>
+        <p className="mt-3 text-center text-xs sm:text-sm text-muted-foreground">
+          Takes 30 seconds <span aria-hidden="true">•</span> Driveway-safe delivery{" "}
+          <span aria-hidden="true">•</span> Cancel anytime
+        </p>
       </div>
 
       {/* Results */}
@@ -205,7 +191,7 @@ const QuoteForm = () => {
                   <Link
                     to={`/book?zip=${zip}&size=${size_yards}&debris=${encodeURIComponent(
                       selected.join(",")
-                    )}`}
+                    )}&address=${encodeURIComponent(street)}`}
                     className="mt-2 inline-flex items-center justify-center rounded-md bg-cta px-4 py-1.5 text-sm font-bold text-cta-foreground transition-colors hover:bg-cta/90"
                   >
                     Book Now

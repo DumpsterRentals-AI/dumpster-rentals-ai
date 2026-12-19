@@ -1,3 +1,4 @@
+import { DEFAULT_WASTE_TYPE } from "@/lib/debris-types";
 import { supabase } from "@/integrations/supabase/client";
 import { fetchOrderBrief } from "@/lib/payments";
 
@@ -256,7 +257,7 @@ export function tokenColumnMissing(error: { code?: string; message?: string } | 
  */
 export async function submitBooking(s: BookingSubmission): Promise<OrderResult> {
   const pricing = computePricing(s.size.base_price, s.size.tax_rate);
-  const debris = s.debrisTypes.length ? s.debrisTypes.join(", ") : "General Waste";
+  const debris = s.debrisTypes.length ? s.debrisTypes.join(", ") : DEFAULT_WASTE_TYPE;
   const quoteId = randomUuid() ?? undefined;
 
   const { error: quoteError } = await supabase.from("quote_requests").insert({

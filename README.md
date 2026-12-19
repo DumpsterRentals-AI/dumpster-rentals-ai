@@ -49,14 +49,11 @@ A browser key is visible to every visitor, so the website restriction is what pr
 
 ## Home page and delivery address lookup
 
-The home page opens with one button, "Check your price", which leads to the quote form at `/quote`.
+The home page opens with a headline and one large button, "Check Your Price", which leads to the quote form at `/quote`. The home page itself has no quote form.
 
-- **Picture.** The first screen draws a dumpster to scale. To show a photo instead, put the file in `public/` and set `heroPhoto` in `src/config/business.ts`. Use a photo the business owns.
-- **Review.** `featuredReview` in the same file shows one real customer review under the first screen. Leave it `null` until there is one to quote.
-- **Numbers.** The ZIP count and starting price in the first paragraph are read live from Supabase (`service_zip_codes`, `pricing_public`). If either can't be read, the sentence is written without it.
 - **Where we deliver.** The service-area section lists the states, counties and towns in `service_zip_codes`, with their counts. Add or remove rows in that table and the page follows; no place name or count is written in the code.
 
-With the Google Maps key above, the quote form's ZIP box becomes a delivery address box that suggests addresses as the customer types. For the suggestions, also enable **"Places API (New)"** in Google Cloud and allow it under the key's "API restrictions". Until that is done the box still takes a typed address or a ZIP code; it just shows no suggestions. Only the ZIP is saved with a quote request. The street stays in the customer's browser tab so the booking page can fill it in.
+The quote form asks for a waste type and a delivery address, and suggests addresses as the customer types. The suggestions come from OpenStreetMap (the Photon service, `src/lib/address-suggest.ts`), which needs no account or key. The box also takes a ZIP code on its own. Only the ZIP and the waste type are saved with a quote request. A Google address box (`src/components/AddressField.tsx`) is in the code but is not used by the form at the moment.
 
 ### Customer reviews
 

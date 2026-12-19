@@ -184,6 +184,10 @@ app.get("/room-client.js", (_q, res) => res.sendFile(path.join(here, "node_modul
 app.all("/api/estimate", async (req, res, next) => {
   try { (await import("../api/estimate.js")).default(req, res); } catch (e) { next(e); }
 });
+// Address suggestions for the delivery box.
+app.all("/api/address", async (req, res, next) => {
+  try { (await import("../api/address.js")).default(req, res); } catch (e) { next(e); }
+});
 // AI sizes for the item list.
 app.all("/api/items", async (req, res, next) => {
   try { (await import("../api/items.js")).default(req, res); } catch (e) { next(e); }

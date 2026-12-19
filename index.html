@@ -90,6 +90,13 @@ textarea{min-height:120px;resize:vertical;line-height:1.5;display:block}
 .tot b{display:block;font-family:Manrope,sans-serif;font-size:16px}
 .tot:empty{display:none}
 body:not(.s3) .tag.drv,body:not(.s3) .tag.ok,body:not(.s3) .tag.grab{display:none}
+.ac{position:relative}
+#addrList{position:absolute;z-index:5;left:0;right:0;top:100%;margin:4px 0 0;padding:6px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 30px rgb(16 40 60/.18)}
+#addrList li{padding:0 10px;min-height:44px;display:flex;align-items:center;border-radius:9px;font-size:14.5px;cursor:pointer}
+#addrList li[aria-selected=true],#addrList li[role=option]:hover{background:var(--blue-soft)}
+#addrList li.by{min-height:0;padding:6px 10px 2px;font-size:11.5px;color:var(--mute);cursor:default}
+.tag.end{background:#fff;color:#1c2b36;border:1px solid #c3ced8;font-family:inherit}
+body:not(.s3) .tag.end{display:none}
 .tag.grab{background:var(--acc);color:#fff;font-family:inherit;box-shadow:0 2px 8px rgb(0 0 0/.25)}
 .ex{display:grid;gap:6px;margin-top:12px}
 .ex span{font-size:12.5px;color:var(--mute)}
@@ -333,7 +340,7 @@ body.has3d .views{display:flex}
 <div class="field"><label for="dw">Driveway width, ft</label><div class="num"><button type="button" data-d="dw" data-step="-1" aria-label="Narrower">−</button><input type="number" id="dw" min="6" max="40" inputmode="numeric" value="10"><button type="button" data-d="dw" data-step="1" aria-label="Wider">+</button></div></div>
 <div class="field"><label for="dl">Length, ft</label><div class="num"><button type="button" data-d="dl" data-step="-5" aria-label="Shorter">−</button><input type="number" id="dl" min="10" max="120" inputmode="numeric" value="40"><button type="button" data-d="dl" data-step="5" aria-label="Longer">+</button></div></div>
 </div>
-<div id="drvPre"><div class="quick"><button type="button" data-w="10" data-l="20">One car, short · 10 × 20</button><button type="button" data-w="10" data-l="40">One car, long · 10 × 40</button><button type="button" data-w="20" data-l="20">Two car, short · 20 × 20</button><button type="button" data-w="20" data-l="40">Two car, long · 20 × 40</button></div><p class="hint">Or drag the two orange dots in the drawing to stretch the driveway. A car is about 15 ft long and 6 ft wide.</p></div>
+<div id="drvPre"><div class="quick"><button type="button" data-w="10" data-l="20">One car, short · 10 × 20</button><button type="button" data-w="10" data-l="40">One car, long · 10 × 40</button><button type="button" data-w="20" data-l="20">Two car, short · 20 × 20</button><button type="button" data-w="20" data-l="40">Two car, long · 20 × 40</button></div><p class="hint">Or drag the two orange dots in the drawing to stretch the driveway. A car is about 15 ft long and 6 ft wide.</p><p class="hint"><b>Drag the dumpster itself</b> to put it exactly where you want it. Drag anywhere else to turn the view.</p></div>
 <div class="field" id="areaF" hidden><label for="area">Where is it?</label><select id="area"><option value="">Choose your area</option><option value="alex">City of Alexandria</option><option value="arl">Arlington County</option><option value="ffx">Fairfax County</option><option value="lou">Loudoun County</option><option value="pw">Prince William County</option><option value="other">Somewhere else</option></select></div>
 </div>
 <h3 class="sub">Anything around the spot?</h3>
@@ -354,7 +361,7 @@ body.has3d .views{display:flex}
 <h2 class="q">Book your dumpster</h2>
 <p class="qs">The same details a hauler asks for on the phone.</p>
 <div class="fields">
-<div class="field"><label for="addr">Delivery address</label><input type="text" id="addr" autocomplete="street-address" placeholder="Street, city and ZIP"></div>
+<div class="field ac"><label for="addr">Delivery address</label><input type="text" id="addr" autocomplete="off" placeholder="Start typing your street address" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="addrList"><ul id="addrList" role="listbox" hidden></ul></div>
 <div class="field"><label for="when">Delivery day</label><input type="date" id="when"><p class="tip">Deliveries usually arrive between early morning and evening. You don't need to be home if the spot is clear.</p></div>
 <div class="field"><label>Keep it for</label><div class="seg" id="keep"><button type="button" data-v="7" aria-pressed="false">7 days</button><button type="button" data-v="10" aria-pressed="true">10 days</button><button type="button" data-v="14" aria-pressed="false">14 days</button></div></div>
 <div class="field"><label for="deadline">Any deadline we should know about? (optional)</label><select id="deadline"><option value="">No deadline</option><option>Contractor starts that day</option><option>Moving or closing date</option><option>Event at the property</option><option>HOA or city time limit</option></select></div>
@@ -569,7 +576,7 @@ function show(r,src,items){
  $("vol").textContent=f1(v);$("wt").textContent=f1(t);$("fill").textContent=pct+" full";
  $("roomL").textContent=cap>=v?"Room left":"Over by";$("room").textContent=f1(Math.abs(cap-v));
  const sc=scene(s,fillPct,count);$("scene").innerHTML=sc.svg;tags=sc.t;place();
- cs={s,count,fillPct,name,pct,v,t,src:isRec?src:r.list?"Item list":cur.n,list:r.list||null,placed:pk?pk.placed:null,ptop:pk?pk.top:0};renderPlan();
+ cs={s,count,fillPct,name,pct,v,t,src:isRec?src:r.list?"Item list":cur.n,list:r.list||null,placed:pk?pk.placed:null,ptop:pk?pk.top:0,bub:[$("bubble").className,$("bubI").textContent,$("bubT").textContent,$("why").textContent]};renderPlan();
  $("scene").setAttribute("aria-label",`${name} dumpster on a driveway next to a person, about ${pct} full`);
  $("key").hidden=!canCmp;
  $("pills").innerHTML="<span>Size</span>"+SIZES.map(z=>`<button type="button" data-yd="${z.yd}" aria-pressed="${z===s}" class="${z===rec.s?"rec":""}" aria-label="${z.yd} yard${z===rec.s?", recommended":""}" ${canCmp||z===s?"":"disabled"}>${z.yd}</button>`).join("");
@@ -804,7 +811,7 @@ $("mine").addEventListener("change",e=>{const li=e.target.closest("li"),k=e.targ
 
 // ---------- five steps: project, size, spot, items, book ----------
 const STEPS=["Project","Size","Spot","Items","Book"],NEXT=["","Next: check the size","Next: where it goes","Next: what's going in","Next: pick a day",""];
-let step=1,cs=null,spot="drive",dw=10,dl=40,area="",keep=10,who="Homeowner";
+let step=1,cs=null,spot="drive",dw=10,dl=40,area="",keep=10,who="Homeowner",binPos=null; // binPos: where the customer dragged the bin, in feet from the middle of the driveway
 const BAGS={10:"50 to 70",15:"80 to 100",20:"110 to 130",30:"170 to 190",40:"230 to 250"},hx=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),val=id=>$(id).value.trim();const have=new Set();
 $("steps").innerHTML=STEPS.map((n,i)=>`<li><button type="button" data-go="${i+1}"><i>${i+1}</i>${n}</button></li>`).join("");
 function go(n){
@@ -838,6 +845,9 @@ function fit(){
   else{ok=false;lines.push(["bad","Too narrow. The bin is 8 ft wide."])}
   if(dl>=L+2)lines.push(["ok",`Long enough. The bin is ${L} ft long, with ${dl-L} ft left over.`]);
   else{ok=false;lines.push(["bad",`Too short for a ${L} ft bin. Try the street, or ask the hauler about a shorter bin.`])}
+  if(binPos){const offW=Math.abs(binPos.x)+4-dw/2,offL=Math.abs(binPos.z)+L/2-dl/2,gap=Math.round(dl/2-(binPos.z+L/2));
+   if(offW>.3||offL>.3){ok=false;lines.push(["bad",`Where you put it, the dumpster hangs ${Math.ceil(Math.max(offW,offL))} ft off the driveway. Drag it back onto the grey area.`])}
+   else lines.push(["ok",`Your spot works: ${gap<=1?"right at the street end":gap+" ft back from the street"}${Math.abs(binPos.x)<.6?"":binPos.x<0?", toward the left side":", toward the right side"}.`])}
   lines.push(["info","The truck needs about 60 ft in a straight line to set it down, counting the street, and 25 to 30 ft clear overhead, so watch for wires and branches."]);
   lines.push(["info","Move cars out of the way before delivery. If the truck has to cross a neighbour's property, ask them first."]);
   lines.push(["info","Lay plywood under the rails to protect the surface."]);
@@ -857,11 +867,12 @@ function dates(){const p=$("when").value.split("-").map(Number);if(p.length!=3||
 const SPOT={drive:"Driveway",street:"Street",yard:"Yard or lot"};
 function order(){
  const d=dates(),f=fit(),flag=ITEMS.filter(x=>have.has(x[0])).map(x=>x[1]);
- return [["Size",cs.name+" ("+cs.s.dims+")"],["Project",cs.src],...(cs.list&&cs.list.length?[["Items",cs.list.map(i=>(i.q>1?i.q+" × ":"")+i.name).join("; ")]]:[]),["Load",`about ${cs.v<10?cs.v.toFixed(1):Math.round(cs.v)} cubic yards, ${cs.t<10?cs.t.toFixed(1):Math.round(cs.t)} tons`],["Spot",SPOT[spot]+(spot=="drive"?`, ${dw} × ${dl} ft`+(f.ok?"":" (does not fit)"):"")],["Around the spot",NEAR.filter(x=>near.has(x[0])).map(x=>x[1]).join("; ")||"Nothing flagged"],["Placement note",val("placeNote")||"None"],["Deliver to",val("addr")||"Not entered"],["Delivery",d?day(d.a):"Not picked"],["Pickup",d?day(d.b)+` (${keep} days)`:"Not picked"],["Deadline",val("deadline")||"None"],["Customer",who+((val("fn")||val("ln"))?": "+(val("fn")+" "+val("ln")).trim():"")],["Contact",[val("ph"),val("em")].filter(Boolean).join(", ")||"Not entered"],["Ask the hauler about",flag.length?flag.join("; "):"Nothing flagged"]];
+ return [["Size",cs.name+" ("+cs.s.dims+")"],["Project",cs.src],...(cs.list&&cs.list.length?[["Items",cs.list.map(i=>(i.q>1?i.q+" × ":"")+i.name).join("; ")]]:[]),["Load",`about ${cs.v<10?cs.v.toFixed(1):Math.round(cs.v)} cubic yards, ${cs.t<10?cs.t.toFixed(1):Math.round(cs.t)} tons`],["Spot",SPOT[spot]+(spot=="drive"?`, ${dw} × ${dl} ft`+(f.ok?"":" (does not fit)"):"")],...(spot=="drive"&&binPos?[["Position",(()=>{const g=Math.round(dl/2-(binPos.z+cs.s.len/2));return(g<=1?"At the street end":g+" ft back from the street")+(Math.abs(binPos.x)<.6?", centred":binPos.x<0?", left side":", right side")})()]]:[]),["Around the spot",NEAR.filter(x=>near.has(x[0])).map(x=>x[1]).join("; ")||"Nothing flagged"],["Placement note",val("placeNote")||"None"],["Deliver to",val("addr")||"Not entered"],["Delivery",d?day(d.a):"Not picked"],["Pickup",d?day(d.b)+` (${keep} days)`:"Not picked"],["Deadline",val("deadline")||"None"],["Customer",who+((val("fn")||val("ln"))?": "+(val("fn")+" "+val("ln")).trim():"")],["Contact",[val("ph"),val("em")].filter(Boolean).join(", ")||"Not entered"],["Ask the hauler about",flag.length?flag.join("; "):"Nothing flagged"]];
 }
 function renderPlan(){
  if(!cs)return;
  const f=fit();
+ {const b=spot=="drive"&&!f.ok&&step>=3?["float bubble bad","!",binPos?"It hangs off the driveway there":"It won't fit that driveway","See the red notes on the Spot step, or try the street."]:cs.bub;$("bubble").className=b[0];$("bubI").textContent=b[1];$("bubT").textContent=b[2];$("why").textContent=b[3]}
  $("fit").innerHTML=f.lines.map(l=>`<li class="${l[0]}">${l[1]}</li>`).join("");
  $("driveF").hidden=$("drvPre").hidden=spot!="drive";$("areaF").hidden=spot!="street";
  $("haveNotes").innerHTML=have.size?ITEMS.filter(x=>have.has(x[0])).map(x=>`<li class="warn">${x[2]}</li>`).join(""):`<li class="ok">Nothing flagged. Ordinary household and construction debris is normally accepted.</li>`;
@@ -869,13 +880,14 @@ function renderPlan(){
  $("holds").innerHTML=`<b>A ${cs.s.yd} yard holds about ${BAGS[cs.s.yd]} trash bags, or ${cs.s.loads} pickup loads.</b>A rental normally includes:<ul><li>${cs.s.tons} tons of debris (extra weight is billed per ton)</li><li>7 to 10 days on site</li><li>Delivery and pickup</li><li>Disposal at the landfill</li></ul>`;
  const p=cs.count==1&&PRICE[cs.s.yd];
  $("price").innerHTML=p?`<b>${p[0]==p[1]?"About $"+p[0]:"$"+p[0]+" to $"+p[1]}</b>Sample price for a ${cs.s.yd} yard in Northern Virginia, from prices local haulers published in December 2026. It is not a quote.`:`<b>Ask for a quote</b>We have no sample price for this order.`;
- window.__s3={yd:cs.s.yd,len:cs.s.len,h:cs.s.h,fill:cs.fillPct,spot,dw,dl,ok:f.ok,fillText:cs.pct+" full",dims:cs.s.dims,dark:false,items:cs.placed,ptop:cs.ptop,step};
+ window.__s3={yd:cs.s.yd,len:cs.s.len,h:cs.s.h,fill:cs.fillPct,spot,dw,dl,ok:f.ok,fillText:cs.pct+" full",dims:cs.s.dims,dark:false,items:cs.placed,ptop:cs.ptop,step,bin:spot=="drive"?binPos:null};
  if(window.scene3d)window.scene3d.update(window.__s3);
 }
-$("spot").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;spot=b.dataset.v;$("spot").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderPlan()});
-document.querySelector('[data-step="3"]').addEventListener("click",e=>{const b=e.target.closest("button[data-d]");if(!b)return;const inp=$(b.dataset.d);inp.value=Math.max(Number(inp.min),Math.min(Number(inp.max),(Number(inp.value)||0)+Number(b.dataset.step)));dw=Number($("dw").value);dl=Number($("dl").value);renderPlan()});
-for(const k of["dw","dl"])$(k).addEventListener("input",()=>{dw=Number($("dw").value)||0;dl=Number($("dl").value)||0;renderPlan()});
-function setDrive(w,l){dw=Math.max(6,Math.min(40,Math.round(w)));dl=Math.max(10,Math.min(120,Math.round(l)));$("dw").value=dw;$("dl").value=dl;renderPlan()}
+$("spot").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;spot=b.dataset.v;binPos=null;$("spot").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderPlan()});
+document.querySelector('[data-step="3"]').addEventListener("click",e=>{const b=e.target.closest("button[data-d]");if(!b)return;const inp=$(b.dataset.d);inp.value=Math.max(Number(inp.min),Math.min(Number(inp.max),(Number(inp.value)||0)+Number(b.dataset.step)));binPos=null;dw=Number($("dw").value);dl=Number($("dl").value);renderPlan()});
+for(const k of["dw","dl"])$(k).addEventListener("input",()=>{binPos=null;dw=Number($("dw").value)||0;dl=Number($("dl").value)||0;renderPlan()});
+window.setBin=(x,z)=>{binPos={x,z};renderPlan()}; // the 3D drawing calls this while the bin is dragged
+function setDrive(w,l){binPos=null;dw=Math.max(6,Math.min(40,Math.round(w)));dl=Math.max(10,Math.min(120,Math.round(l)));$("dw").value=dw;$("dl").value=dl;renderPlan()}
 window.setDrive=setDrive; // the 3D drawing calls this while a handle is dragged
 $("drvPre").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setDrive(Number(b.dataset.w),Number(b.dataset.l))});
 $("area").addEventListener("change",e=>{area=e.target.value;renderPlan()});
@@ -904,6 +916,19 @@ $("ics").onclick=()=>{
  const cal=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Dumpster size helper//EN",ev(d.a,"Dumpster delivery ("+cs.name+")","Clear the "+SPOT[spot].toLowerCase()+" and lay plywood down before the truck arrives.",1),ev(d.b,"Dumpster pickup ("+cs.name+")","Keep the load level with the top and leave the truck a clear path.",2),"END:VCALENDAR"].join("\r\n");
  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([cal],{type:"text/calendar"}));a.download="dumpster-dates.ics";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);flash($("ics"),"Calendar file saved");
 };
+// ---------- delivery address suggestions (api/address.js); a plain text box when that is unavailable ----------
+{const box=$("addr"),list=$("addrList"),sid=(crypto.randomUUID?crypto.randomUUID():String(Date.now())+Math.random().toString(36).slice(2));let seq=0,timer=0,sel=-1,opts=[];
+ const close=()=>{list.hidden=true;box.setAttribute("aria-expanded","false");sel=-1;opts=[]};
+ const paint=(src)=>{list.innerHTML=opts.map((t,i)=>`<li role="option" id="addr-o${i}" aria-selected="${i==sel}">${hx(t)}</li>`).join("")+(src=="google"?'<li class="by">Powered by Google</li>':'<li class="by">Suggestions © OpenStreetMap contributors</li>');list.dataset.src=src;list.hidden=false;box.setAttribute("aria-expanded","true")};
+ const choose=i=>{if(opts[i]==null)return;box.value=opts[i];close();renderPlan()};
+ box.addEventListener("input",()=>{clearTimeout(timer);const q=box.value.trim(),n=++seq;if(q.length<4||location.protocol=="file:"){close();return}
+  timer=setTimeout(async()=>{try{const r=await fetch("/api/address?q="+encodeURIComponent(q)+"&s="+sid,{signal:AbortSignal.timeout(5000)});if(!r.ok||n!=seq)return;const j=await r.json();if(n!=seq||document.activeElement!==box)return;opts=(j.items||[]).map(String).slice(0,5);sel=-1;opts.length?paint(j.source):close()}catch(e){}},260)});
+ box.addEventListener("keydown",e=>{if(list.hidden)return;
+  if(e.key=="ArrowDown"||e.key=="ArrowUp"){e.preventDefault();sel=(sel+(e.key=="ArrowDown"?1:-1)+opts.length)%opts.length;paint(list.dataset.src);box.setAttribute("aria-activedescendant","addr-o"+sel)}
+  else if(e.key=="Enter"&&sel>=0){e.preventDefault();choose(sel)}else if(e.key=="Escape")close()});
+ list.addEventListener("pointerdown",e=>{const li=e.target.closest("li[role=option]");if(!li)return;e.preventDefault();choose(Number(li.id.slice(6)))});
+ box.addEventListener("blur",()=>setTimeout(close,150));}
+
 // ---------- voice consultation (needs voice/server.mjs; hidden everywhere else) ----------
 let call=null;
 const cap=h=>$("talkCap").innerHTML=h,esc=t=>String(t).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
@@ -1022,11 +1047,16 @@ let first=true,lastKey="",anchors=[],drag=null,curW=10,curD=40;
 const HM=new THREE.MeshLambertMaterial({color:0xe8772e}),hW=ball(1.05,HM,0,1.05,0),hD=ball(1.05,HM,0,1.05,0);
 const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),ground=new THREE.Plane(new THREE.Vector3(0,1,0),0),hitP=new THREE.Vector3();
 function aim(e){const r=canvas.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ptr,cam)}
-function grabbed(e){if(!hW.visible)return null;aim(e);const lim=e.pointerType=="touch"?3.4:2.3,a=ray.ray.distanceToPoint(hW.position),b=ray.ray.distanceToPoint(hD.position);return Math.min(a,b)>lim?null:a<b?"w":"d"}
-canvas.addEventListener("pointerdown",e=>{const g=grabbed(e);if(!g)return;drag=g;ctrl.enabled=false;e.stopImmediatePropagation();e.preventDefault();canvas.setPointerCapture(e.pointerId);canvas.style.cursor="grabbing";hint.classList.add("off")},{capture:true});
+const binBox=new THREE.Box3(),grabOff=new THREE.Vector3();
+function grabbed(e){if(!hW.visible||!bin)return null;aim(e);
+ const lim=e.pointerType=="touch"?3.4:2.3,a=ray.ray.distanceToPoint(hW.position),b=ray.ray.distanceToPoint(hD.position);if(Math.min(a,b)<=lim)return a<b?"w":"d";
+ return ray.ray.intersectsBox(binBox)?"bin":null}
+canvas.addEventListener("pointerdown",e=>{const g=grabbed(e);if(!g)return;drag=g;if(g=="bin"&&ray.ray.intersectPlane(ground,hitP))grabOff.set(bin.position.x-hitP.x,0,bin.position.z-hitP.z);ctrl.enabled=false;e.stopImmediatePropagation();e.preventDefault();canvas.setPointerCapture(e.pointerId);canvas.style.cursor="grabbing";hint.classList.add("off")},{capture:true});
 canvas.addEventListener("pointermove",e=>{
  if(!drag){canvas.style.cursor=e.pointerType=="mouse"&&grabbed(e)?"grab":"";return}
  aim(e);if(!ray.ray.intersectPlane(ground,hitP)||!window.setDrive)return;
+ if(drag=="bin"){const half=n=>Math.round(n*2)/2,x=Math.max(-curW/2-6,Math.min(curW/2+6,half(hitP.x+grabOff.x))),z=Math.max(-curD/2-8,Math.min(curD/2+8,half(hitP.z+grabOff.z)));
+  if(x!=bin.position.x||z!=bin.position.z)window.setBin(x,z);return}
  const s3=window.__s3||{dw:curW,dl:curD},w=drag=="w"?Math.max(6,Math.min(40,Math.round(Math.abs(hitP.x)*2))):s3.dw,d=drag=="d"?Math.max(10,Math.min(70,Math.round(Math.abs(hitP.z)*2))):s3.dl;
  if(w!=s3.dw||d!=s3.dl)window.setDrive(w,d)});
 const drop=()=>{if(!drag)return;drag=null;ctrl.enabled=true;canvas.style.cursor="";if(window.__s3)update(window.__s3)};
@@ -1035,9 +1065,9 @@ const LINE=new THREE.LineBasicMaterial({color:0x1b76c2}),LINE2=new THREE.LineBas
 function update(st){
  build(st);const L=st.len,H=st.h,isDrive=st.spot=="drive";
  const W=isDrive?Math.max(6,Math.min(40,st.dw)):14,D=isDrive?Math.max(10,Math.min(70,st.dl)):L+10;
- const zc=isDrive&&D>=L+2?D/2-1-L/2:0; // sit it at the street end when it fits
+ const px=st.bin?st.bin.x:0,zc=st.bin?st.bin.z:isDrive&&D>=L+2?D/2-1-L/2:0; // at the street end when it fits, unless the customer moved it
  const wide=st.step==3;curW=W;curD=D;hW.visible=hD.visible=isDrive&&wide;hW.position.set(W/2,1.05,-D/2+Math.min(3,D/4));hD.position.set(-W/4,1.05,-D/2);
- bin.position.set(0,0,zc);bin.rotation.y=Math.PI/2;
+ bin.position.set(px,0,zc);bin.rotation.y=Math.PI/2;binBox.set(new THREE.Vector3(px-4.2,0,zc-L/2-.3),new THREE.Vector3(px+4.2,H+1,zc+L/2+.3));
  drive.scale.set(W,D,1);drive.material.color.set(isDrive?(st.ok?0xdde4ea:0xf6b3a8):st.spot=="street"?0xc9d0d8:0xcfe8bd);
  if(marks){scene.remove(marks);marks.traverse(o=>o.geometry&&o.geometry.dispose())}
  marks=new THREE.Group();anchors=[];
@@ -1051,14 +1081,16 @@ function update(st){
  if(isDrive){
   dim([-W/2,.1,D/2+2.5],[W/2,.1,D/2+2.5],[0,0,.8],`Driveway ${st.dw} ft wide`,"tag drv",LINE);
   dim([-W/2-2.5,.1,-D/2],[-W/2-2.5,.1,D/2],[.8,0,0],`Driveway ${st.dl} ft long`,"tag drv",LINE);
-  const spare=st.dl-L;if(st.ok&&spare>=6&&D-L>=6)dim([W/2+2.5,.1,-D/2],[W/2+2.5,.1,zc-L/2],[.8,0,0],`${spare} ft to spare`,"tag ok",LINE);
+  const spare=Math.round(zc-L/2+D/2);if(st.ok&&spare>=6)dim([W/2+2.5,.1,-D/2],[W/2+2.5,.1,zc-L/2],[.8,0,0],`${spare} ft to spare`,"tag ok",LINE);
+  anchors.push({v:new THREE.Vector3(0,.1,D/2+5.5),text:"Street end",cls:"tag end"},{v:new THREE.Vector3(0,.1,-D/2-3),text:"House end",cls:"tag end"});
  }
  const bx=Math.max(W/2,4)+(isDrive?5.5:2.5);
  dim([bx,.1,zc-L/2],[bx,.1,zc+L/2],[.8,0,0],`Dumpster ${L} ft long`,"tag dim",LINE2);
- dim([-4,.1,zc+L/2+1.2],[4,.1,zc+L/2+1.2],[0,0,.6],"8 ft wide","tag dim",LINE2);
- dim([-4.9,.5,zc+L/2],[-4.9,.5+H,zc+L/2],[.6,0,0],`${H} ft tall`,"tag dim",LINE2);
+ dim([px-4,.1,zc+L/2+1.2],[px+4,.1,zc+L/2+1.2],[0,0,.6],"8 ft wide","tag dim",LINE2);
+ dim([px-4.9,.5,zc+L/2],[px-4.9,.5+H,zc+L/2],[.6,0,0],`${H} ft tall`,"tag dim",LINE2);
  if(isDrive&&wide){anchors.push({v:hW.position.clone(),text:"↔",cls:"tag grab"},{v:hD.position.clone(),text:"↕",cls:"tag grab"})}
- anchors.unshift({v:new THREE.Vector3(0,top,zc),text:st.fillText,cls:"tag fill"});
+ if(wide&&isDrive)anchors.push({v:new THREE.Vector3(px+4.3,H*.55+.5,zc),text:"✥ drag me",cls:"tag grab"});
+ anchors.unshift({v:new THREE.Vector3(px,top,zc),text:st.fillText,cls:"tag fill"});
  scene.add(marks);
  tagBox.innerHTML=anchors.map(a=>`<span class="${a.cls}">${a.text}</span>`).join("");
  const key=st.spot+W+"x"+D+wide+(wide?"":L),t=new THREE.Vector3(0,H/2,wide?0:zc);

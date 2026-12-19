@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { MapPin } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import { suggestAddresses, type AddressSuggestion } from "@/lib/address-suggest";
+import { suggestAddresses, withTypedNumber, type AddressSuggestion } from "@/lib/address-suggest";
 
 type Props = {
   id?: string;
@@ -9,6 +9,12 @@ type Props = {
   onChange: (text: string) => void;
   /** Called when the customer picks a suggestion. */
   onPick: (suggestion: AddressSuggestion) => void;
+  /** What to put in the box after a pick. Defaults to the whole address on one line. */
+  pickedText?: (suggestion: AddressSuggestion) => string;
+  /** Called with the text when the customer leaves the box. */
+  onBlur?: (text: string) => void;
+  /** Called when Enter is pressed with no suggestion highlighted. */
+  onEnter?: () => void;
   placeholder?: string;
   className?: string;
 };
@@ -18,7 +24,17 @@ type Props = {
  * Arrow keys move through the list, Enter picks, Escape closes it. If the
  * suggestions cannot be reached it is still an ordinary text box.
  */
-const AddressAutocomplete = ({ id, value, onChange, onPick, placeholder = "Street address, city and ZIP", className = "" }: Props) => {
+const AddressAutocomplete = ({
+  id,
+  value,
+  onChange,
+  onPick,
+  pickedText,
+  onBlur,
+  onEnter,
+  placeholder = "Street address, city and ZIP",
+  className = "",
+}: Props) => {
   const listId = useId();
   const [options, setOptions] = useState<AddressSuggestion[]>([]);
   const [open, setOpen] = useState(false);
@@ -36,7 +52,13 @@ const AddressAutocomplete = ({ id, value, onChange, onPick, placeholder = "Stree
     const timer = window.setTimeout(async () => {
       const found = await suggestAddresses(value, controller.signal);
       if (controller.signal.aborted) return;
-      setOptions(found);
+      // Keep the house number the customer typed when the map only knows the street.
+      const seen = new Set<string>();
+      setOptions(
+        found
+          .map((s) => withTypedNumber(s, value))
+          .filter((s) => (seen.has(s.label) ? false : (seen.add(s.label), true))),
+      );
       setActive(-1);
       setOpen(found.length > 0);
     }, 250);
@@ -47,8 +69,9 @@ const AddressAutocomplete = ({ id, value, onChange, onPick, placeholder = "Stree
   }, [value]);
 
   const pick = (suggestion: AddressSuggestion) => {
-    picked.current = suggestion.label;
-    onChange(suggestion.label);
+    const text = pickedText ? pickedText(suggestion) : suggestion.label;
+    picked.current = text;
+    onChange(text);
     onPick(suggestion);
     setOpen(false);
     setOptions([]);
@@ -65,6 +88,12 @@ const AddressAutocomplete = ({ id, value, onChange, onPick, placeholder = "Stree
           onChange(e.target.value);
         }}
         onKeyDown={(e) => {
+          if (e.key === "Enter" && onEnter && !(open && active >= 0)) {
+            e.preventDefault();
+            setOpen(false);
+            onEnter();
+            return;
+          }
           if (!open) return;
           if (e.key === "ArrowDown") {
             e.preventDefault();
@@ -79,7 +108,10 @@ const AddressAutocomplete = ({ id, value, onChange, onPick, placeholder = "Stree
             setOpen(false);
           }
         }}
-        onBlur={() => window.setTimeout(() => setOpen(false), 150)}
+        onBlur={(e) => {
+          onBlur?.(e.target.value);
+          window.setTimeout(() => setOpen(false), 150);
+        }}
         onFocus={() => options.length > 0 && setOpen(true)}
         placeholder={placeholder}
         autoComplete="street-address"

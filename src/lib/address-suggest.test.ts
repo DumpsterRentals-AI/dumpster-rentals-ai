@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readSuggestions, toSuggestion, zipInText } from "@/lib/address-suggest";
+import { readSuggestions, toSuggestion, withTypedNumber, zipInText } from "@/lib/address-suggest";
 
 const building = {
   housenumber: "12000",
@@ -42,6 +42,21 @@ describe("address suggestions", () => {
     expect(readSuggestions(reply, 1)).toHaveLength(1);
     expect(readSuggestions(null)).toEqual([]);
     expect(readSuggestions({ features: "nope" })).toEqual([]);
+  });
+
+  it("keeps a typed house number when the suggestion is only a street", () => {
+    const street = { label: "Armstrong Street, Fairfax, VA 22030", street: "Armstrong Street", city: "Fairfax", state: "VA", zip: "22030" };
+    expect(withTypedNumber(street, "10455 Armstrong St Fairfax")).toMatchObject({
+      label: "10455 Armstrong Street, Fairfax, VA 22030",
+      street: "10455 Armstrong Street",
+      zip: "22030",
+    });
+    // Nothing typed, a number already there, or a town with no street: left alone.
+    expect(withTypedNumber(street, "Armstrong St")).toBe(street);
+    const house = { ...street, street: "12 Armstrong Street", label: "12 Armstrong Street, Fairfax, VA 22030" };
+    expect(withTypedNumber(house, "10455 Armstrong")).toBe(house);
+    const town = { ...street, street: "", label: "Fairfax, VA 22030" };
+    expect(withTypedNumber(town, "22030 Fairfax")).toBe(town);
   });
 
   it("finds a ZIP the customer typed, not the house number", () => {

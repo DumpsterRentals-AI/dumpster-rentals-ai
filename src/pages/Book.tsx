@@ -53,6 +53,7 @@ import { checkoutEnabled, formatMoney, readOrderSummary, saveOrderSummary } from
 import { downloadCalendar } from "@/lib/size-helper/calendar";
 import { DEFAULT_WASTE_TYPE, currentWasteTypes } from "@/lib/debris-types";
 import WasteTypePicker from "@/components/WasteTypePicker";
+import AddressAutocomplete from "@/components/AddressAutocomplete";
 
 
 const projectTypeValues = PROJECT_TYPES.map((p) => p.value) as [ProjectType, ...ProjectType[]];
@@ -671,11 +672,20 @@ const Book = () => {
                       <Label htmlFor="address" className="text-xs uppercase tracking-wide">
                         Delivery address
                       </Label>
-                      <Input
+                      <AddressAutocomplete
                         id="address"
                         placeholder="Street address"
-                        className="mt-1 bg-background"
-                        {...form.register("address", { onBlur: (e) => setMapAddress(e.target.value.trim()) })}
+                        className="mt-1"
+                        value={form.watch("address") ?? ""}
+                        onChange={(text) => form.setValue("address", text, { shouldDirty: true, shouldValidate: form.formState.isSubmitted })}
+                        onBlur={(text) => setMapAddress(text.trim())}
+                        onPick={(picked) => {
+                          // The ZIP is asked for separately on this page, so keep only the street here.
+                          const street = picked.street || picked.label;
+                          form.setValue("address", street, { shouldDirty: true, shouldValidate: true });
+                          setMapAddress(street);
+                        }}
+                        pickedText={(picked) => picked.street || picked.label}
                       />
                       {form.formState.errors.address && (
                         <p className="text-xs text-destructive mt-1">

@@ -8,7 +8,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 /** Why a payment page could not be opened. */
-export type CheckoutProblem = "paid" | "processing" | "cancelled" | "price" | "unavailable" | "failed";
+export type CheckoutProblem = "paid" | "processing" | "cancelled" | "price" | "unavailable" | "locked" | "failed";
 
 export type CheckoutStart = { url: string } | { problem: CheckoutProblem };
 
@@ -38,6 +38,9 @@ export function problemFromCode(code: unknown): CheckoutProblem {
       return "price";
     case "not-set-up":
       return "unavailable";
+    // The order's secret is missing or wrong. Asking again from this browser gives the same answer.
+    case "no-order":
+      return "locked";
     default:
       return "failed";
   }
@@ -63,6 +66,11 @@ export function problemText(problem: CheckoutProblem): { text: string; canRetry:
     case "unavailable":
       return {
         text: "Card payment isn't available online right now. Your order is saved. Please call us to arrange payment.",
+        canRetry: false,
+      };
+    case "locked":
+      return {
+        text: "This order can only be paid online in the browser tab it was booked in. Please call us and we'll arrange payment.",
         canRetry: false,
       };
     default:
@@ -132,11 +140,15 @@ export async function checkoutEnabled(): Promise<boolean> {
   }
 }
 
-/** Ask for a payment page for a saved order. */
-export async function startCheckout(orderId: string): Promise<CheckoutStart> {
+/**
+ * Ask for a payment page for a saved order. `token` is the secret this browser
+ * saved with the order; knowing the order's id alone opens nothing.
+ */
+export async function startCheckout(orderId: string, token: string | null): Promise<CheckoutStart> {
+  if (!isOrderId(token)) return { problem: "locked" };
   try {
     const { data, error } = await supabase.functions.invoke("order-checkout", {
-      body: { orderId, origin: window.location.origin },
+      body: { orderId, token, origin: window.location.origin },
       timeout: 20_000,
     });
     if (error) return { problem: problemFromCode(await refusalCode(error)) };
@@ -159,16 +171,44 @@ export async function fetchPaymentStatus(sessionId: string): Promise<PaymentStat
   }
 }
 
-/** The order's number and total, to show beside the "Pay now" button. */
-export async function fetchOrderBrief(orderId: string): Promise<{ orderNumber: string | null; total: number } | null> {
+export type OrderBrief = { orderNumber: string | null; total: number };
+
+/** Read one row of the reply to "what are this order's number and total?". */
+export function readOrderBrief(data: unknown): OrderBrief | null {
+  const row = (Array.isArray(data) ? data[0] : data) as { order_number?: unknown; total_est?: unknown } | null | undefined;
+  if (!row || typeof row !== "object") return null;
+  const total = Number(row.total_est);
+  if (!Number.isFinite(total) || total < 0) return null;
+  return { orderNumber: typeof row.order_number === "string" && row.order_number ? row.order_number : null, total };
+}
+
+/** Did the database say it has no such lookup yet? */
+export function lookupMissing(error: { code?: string } | null): boolean {
+  return error?.code === "PGRST202";
+}
+
+/**
+ * The order's number and total, for the confirmation and beside the "Pay now"
+ * button. The public key can't read the orders table: it asks the database's
+ * `order_brief` lookup, which answers only for the order's own secret.
+ * Null when it could not be read.
+ */
+export async function fetchOrderBrief(orderId: string, token: string | null): Promise<OrderBrief | null> {
   try {
+    if (isOrderId(token)) {
+      const { data, error } = await supabase.rpc("order_brief", { p_id: orderId, p_token: token });
+      if (!error) return readOrderBrief(data);
+      if (!lookupMissing(error)) return null;
+    }
+    // A database that doesn't have the lookup (or the secret) yet still lets the
+    // public key read these two columns by id. Once it is locked down this read
+    // is refused and the answer is "not known". Safe to delete after that.
     const { data, error } = await supabase
       .from("orders")
       .select("order_number,total_est")
       .eq("id", orderId)
       .maybeSingle();
-    if (error || !data) return null;
-    return { orderNumber: data.order_number ?? null, total: Number(data.total_est) || 0 };
+    return error ? null : readOrderBrief(data);
   } catch {
     return null;
   }
@@ -180,10 +220,13 @@ export const ORDER_SUMMARY_KEY = "dra-order-summary";
 
 /**
  * Kept for this tab only, so the page the customer returns to after paying can
- * offer the calendar file. No name, phone, email or address is stored.
+ * offer the calendar file, and so "Pay now" still works after a reload.
+ * No name, phone, email or address is stored.
  */
 export type OrderSummary = {
   orderId: string;
+  /** The order's secret (see `startCheckout`). It leaves with the tab. */
+  token?: string;
   orderNumber: string;
   total: number;
   sizeYards: number;
@@ -220,6 +263,7 @@ export function readOrderSummary(): OrderSummary | null {
     }
     return {
       orderId: s.orderId,
+      ...(isOrderId(s.token) ? { token: s.token } : {}),
       orderNumber: s.orderNumber,
       total: s.total,
       sizeYards: s.sizeYards,

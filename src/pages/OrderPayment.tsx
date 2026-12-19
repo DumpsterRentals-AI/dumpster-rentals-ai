@@ -45,36 +45,46 @@ const OrderPayment = () => {
     enabled: !!sessionId,
     refetchOnWindowFocus: false,
   });
-  const brief = useQuery({
-    queryKey: ["order-brief", orderFromLink],
-    queryFn: () => fetchOrderBrief(orderFromLink as string),
-    enabled: !!orderFromLink,
-    refetchOnWindowFocus: false,
-  });
-
   const orderId = payment.data?.orderId ?? orderFromLink;
   const [saved] = useState(readOrderSummary);
   // Only trust what this tab remembers when it is about this order.
   const summary = saved && saved.orderId === orderId ? saved : null;
+  // The order's secret, as handed over by the booking page. Kept past the moment the page state is cleared below.
+  const [handed] = useState(() => {
+    const token = (location.state as { token?: unknown } | null)?.token;
+    return orderFromLink && isOrderId(token) ? { orderId: orderFromLink, token } : null;
+  });
+  // Without it no payment page can be opened: this browser did not place the order, or the tab was closed since.
+  const token = summary?.token ?? (handed && handed.orderId === orderId ? handed.token : null);
+  const brief = useQuery({
+    queryKey: ["order-brief", orderFromLink, token],
+    queryFn: () => fetchOrderBrief(orderFromLink as string, token),
+    enabled: !!orderFromLink,
+    refetchOnWindowFocus: false,
+  });
   const orderNumber = payment.data?.orderNumber ?? brief.data?.orderNumber ?? summary?.orderNumber ?? null;
   const total = payment.data?.total ?? brief.data?.total ?? summary?.total ?? null;
 
   // The booking page sends the customer here to pay straight away.
   const arrivedToPay = (location.state as { start?: boolean } | null)?.start === true && !!orderFromLink;
-  const [opening, setOpening] = useState(arrivedToPay);
+  const [cameFromBooking] = useState(arrivedToPay);
+  const [opening, setOpening] = useState(arrivedToPay && !!token);
   const [problem, setProblem] = useState<CheckoutProblem | null>(null);
 
-  const pay = useCallback(async (id: string) => {
-    setOpening(true);
-    setProblem(null);
-    const started = await startCheckout(id);
-    if ("url" in started) {
-      window.location.assign(started.url);
-      return;
-    }
-    setProblem(started.problem);
-    setOpening(false);
-  }, []);
+  const pay = useCallback(
+    async (id: string) => {
+      setOpening(true);
+      setProblem(null);
+      const started = await startCheckout(id, token);
+      if ("url" in started) {
+        window.location.assign(started.url);
+        return;
+      }
+      setProblem(started.problem);
+      setOpening(false);
+    },
+    [token],
+  );
 
   const started = useRef(false);
   useEffect(() => {
@@ -82,8 +92,8 @@ const OrderPayment = () => {
     started.current = true;
     // Drop the "pay now" flag first, so pressing Back on the payment page does not bounce the customer forward again.
     navigate(`${location.pathname}${location.search}`, { replace: true, state: null });
-    void pay(orderFromLink);
-  }, [arrivedToPay, orderFromLink, navigate, location.pathname, location.search, pay]);
+    if (token) void pay(orderFromLink);
+  }, [arrivedToPay, orderFromLink, navigate, location.pathname, location.search, pay, token]);
 
   // A browser can bring this page back exactly as it was left: mid-redirect. Give the button back.
   useEffect(() => {
@@ -119,10 +129,12 @@ const OrderPayment = () => {
   );
 
   const unpaid = (heading: string, lead: string) => {
-    const trouble = problem ? problemText(problem) : null;
+    // No secret straight after booking means it could not be saved with the order. Later, it means the tab forgot it.
+    const shown = problem ?? (token ? null : cameFromBooking ? "unavailable" : "locked");
+    const trouble = shown ? problemText(shown) : null;
     // When paying again can't help, don't keep calling payment "the last step".
     const stuck = !!trouble && !trouble.canRetry;
-    const title = !stuck ? heading : problem === "paid" ? "This order is already paid" : "Your order is saved";
+    const title = !stuck ? heading : shown === "paid" ? "This order is already paid" : "Your order is saved";
     return (
       <Panel icon={<CreditCard className="h-14 w-14 text-primary mx-auto mb-4" />} heading={title}>
         {stuck ? <div className="mb-6" /> : <p className="text-muted-foreground mb-6">{lead}</p>}

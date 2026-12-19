@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildOrderNotes, computePricing, formatCurrency } from "./booking";
+import { buildOrderNotes, computePricing, formatCurrency, randomUuid, tokenColumnMissing } from "./booking";
 
 describe("computePricing", () => {
   it("adds tax on top of the base price", () => {
@@ -70,5 +70,45 @@ describe("buildOrderNotes", () => {
     expect(buildOrderNotes({ keepDays: 7, includedDays: 10 })).toBe(
       "Booking details:\n- Expects to keep it: about 7 days",
     );
+  });
+});
+
+describe("the id and secret saved with an order", () => {
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+  it("is a fresh random id each time", () => {
+    const a = randomUuid();
+    const b = randomUuid();
+    expect(a).toMatch(UUID);
+    expect(b).toMatch(UUID);
+    expect(a).not.toBe(b);
+  });
+
+  it("is still made on a browser without randomUUID", () => {
+    const real = globalThis.crypto;
+    const original = Object.getOwnPropertyDescriptor(globalThis, "crypto");
+    Object.defineProperty(globalThis, "crypto", {
+      configurable: true,
+      value: { getRandomValues: (b: Uint8Array) => real.getRandomValues(b) },
+    });
+    try {
+      expect(randomUuid()).toMatch(UUID);
+    } finally {
+      if (original) Object.defineProperty(globalThis, "crypto", original);
+    }
+  });
+
+  it("is skipped only when the database says it has no column for it", () => {
+    expect(
+      tokenColumnMissing({
+        code: "PGRST204",
+        message: "Could not find the 'checkout_token' column of 'orders' in the schema cache",
+      }),
+    ).toBe(true);
+    expect(tokenColumnMissing({ code: "42703", message: 'column "checkout_token" of relation "orders" does not exist' })).toBe(true);
+    // Some other column, some other refusal, or no error at all: the order must not be retried without its secret.
+    expect(tokenColumnMissing({ code: "PGRST204", message: "Could not find the 'nope' column of 'orders' in the schema cache" })).toBe(false);
+    expect(tokenColumnMissing({ code: "42501", message: "permission denied for table orders (checkout_token)" })).toBe(false);
+    expect(tokenColumnMissing(null)).toBe(false);
   });
 });

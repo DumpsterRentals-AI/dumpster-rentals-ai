@@ -14,7 +14,12 @@ import {
   saveOrderSummary,
   type OrderSummary,
 } from "./payments";
-import { sessionParams, toCheckoutSession, type StripeSessionLike } from "../../supabase/functions/_shared/stripe-map";
+import {
+  sessionParams,
+  toCheckoutSession,
+  usableKey,
+  type StripeSessionLike,
+} from "../../supabase/functions/_shared/stripe-map";
 
 const ORDER_ID = "0b6f3c1e-58a2-4d0f-9d3e-6a1f2b7c8d90";
 
@@ -174,6 +179,30 @@ describe("display", () => {
     expect(cardLabel(null)).toBeNull();
     expect(cardLabel({ brand: "visa", last4: null })).toBeNull();
     expect(cardLabel({ brand: "visa", last4: "42<b>" })).toBeNull();
+  });
+});
+
+describe("which Stripe key switches payments on", () => {
+  // Built from pieces so nothing here looks like a real key.
+  const live = ["sk", "live", "example"].join("_");
+  const test = ["sk", "test", "example"].join("_");
+  const restrictedTest = ["rk", "test", "example"].join("_");
+
+  it("uses a live key", () => {
+    expect(usableKey(live, false)).toBe(live);
+    expect(usableKey(` ${live}\n`, false)).toBe(live);
+  });
+
+  it("ignores a test key unless test mode was asked for", () => {
+    expect(usableKey(test, false)).toBe("");
+    expect(usableKey(restrictedTest, false)).toBe("");
+    expect(usableKey(test, true)).toBe(test);
+    expect(usableKey(restrictedTest, true)).toBe(restrictedTest);
+  });
+
+  it("stays off with no key", () => {
+    expect(usableKey(undefined, true)).toBe("");
+    expect(usableKey("", false)).toBe("");
   });
 });
 

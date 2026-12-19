@@ -76,7 +76,7 @@ To switch it on:
    supabase functions deploy order-payment-webhook --no-verify-jwt
    ```
 
-3. Make sure a Stripe secret key is stored as a Supabase secret. The functions read `STRIPE_CHECKOUT_KEY` first and fall back to `STRIPE_SECRET_KEY`. A test key (`sk_test_...`) takes test cards only, such as 4242 4242 4242 4242.
+3. Make sure a Stripe secret key is stored as a Supabase secret. The functions read `STRIPE_CHECKOUT_KEY` first and fall back to `STRIPE_SECRET_KEY`. A live key switches payments on. A test key (`sk_test_...`) declines real cards, so it is ignored unless the secret `CHECKOUT_ALLOW_TEST_KEY` is set to `true`. With that set you can run the whole flow with Stripe's test card 4242 4242 4242 4242; remove it before real customers use the site.
 4. In Stripe, add a webhook endpoint for `https://<project-ref>.supabase.co/functions/v1/order-payment-webhook` with the events `checkout.session.completed` and `checkout.session.expired`. Store its signing secret as the Supabase secret `STRIPE_ORDER_WEBHOOK_SECRET`.
 5. The site addresses allowed to start a payment are listed in `supabase/functions/_shared/site-origins.ts`. Add a new domain there, or put it in the `CHECKOUT_ALLOWED_ORIGINS` secret (comma separated).
 

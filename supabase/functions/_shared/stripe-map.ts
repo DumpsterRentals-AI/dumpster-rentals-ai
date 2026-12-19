@@ -6,6 +6,19 @@ import type { CheckoutSession, NewSession } from "./payments.ts";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+/**
+ * The key to charge with, or "" when payments should stay off.
+ *
+ * A Stripe test key takes test cards only and declines real ones. It counts
+ * only when test mode has been asked for, so a public site can never end up
+ * sending real customers to a test payment page.
+ */
+export function usableKey(key: string | undefined, allowTestKey: boolean): string {
+  const trimmed = (key ?? "").trim();
+  if (/^(sk|rk)_test_/.test(trimmed) && !allowTestKey) return "";
+  return trimmed;
+}
+
 /** What we ask Stripe for when opening a payment page. */
 export function sessionParams(input: NewSession) {
   const order = input.orderNumber ? `Order ${input.orderNumber}` : "Dumpster rental order";

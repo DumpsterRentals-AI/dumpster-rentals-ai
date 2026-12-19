@@ -12,6 +12,8 @@ import About from "./pages/About";
 import Blog from "./pages/Blog";
 import DumpsterSizes from "./pages/DumpsterSizes";
 import DumpsterSizeDetail from "./pages/DumpsterSizeDetail";
+import DumpsterPrices from "./pages/DumpsterPrices";
+import HowItWorks from "./pages/HowItWorks";
 import JobType from "./pages/JobType";
 import Book from "./pages/Book";
 import Quote from "./pages/Quote";
@@ -38,6 +40,8 @@ const App = () => (
           <Route path="/blog" element={<Blog />} />
           <Route path="/dumpster-sizes" element={<DumpsterSizes />} />
           <Route path="/dumpster-sizes/:size" element={<DumpsterSizeDetail />} />
+          <Route path="/dumpster-prices" element={<DumpsterPrices />} />
+          <Route path="/how-it-works" element={<HowItWorks />} />
           <Route path="/job-type" element={<JobType />} />
           <Route path="/quote" element={<Quote />} />
           <Route path="/book" element={<Book />} />

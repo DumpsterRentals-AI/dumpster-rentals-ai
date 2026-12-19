@@ -1,31 +1,89 @@
 import { Link } from "react-router-dom";
-import { Ruler } from "lucide-react";
-import QuoteForm from "@/components/QuoteForm";
+import { Button } from "@/components/ui/button";
+import HeroScene from "@/components/HeroScene";
 import { useCity } from "@/context/CityContext";
+import { featuredReview, heroPhoto } from "@/config/business";
+import { formatCurrency } from "@/lib/booking";
+import { LARGEST_SIZE, SMALLEST_SIZE } from "@/lib/dumpster-sizes";
+import { useServiceZipCount } from "@/lib/service-area";
+import { useStartingPrices } from "@/lib/starting-prices";
 
+/**
+ * The first screen of the home page: what we do, one line of live facts, and
+ * one button that leads to the quote page. The price and the ZIP count come
+ * from Supabase; when either can't be read the sentence is written without it.
+ */
 const HeroSection = () => {
   const { city } = useCity();
   // "Northern Virginia" already names the state.
   const place = /virginia/i.test(city) ? city : `${city}, VA`;
 
+  const prices = useStartingPrices();
+  const zipCount = useServiceZipCount().data ?? null;
+  const priced = Object.values(prices.data ?? {});
+  const lowest = priced.length ? Math.min(...priced) : null;
+
+  const range = `${SMALLEST_SIZE.yd} to ${LARGEST_SIZE.yd} yard dumpsters`;
+  const reach = zipCount ? `We deliver ${range} to ${zipCount} ZIP codes` : `We deliver ${range}`;
+  const facts = lowest ? `${reach}, starting at ${formatCurrency(lowest)}.` : `${reach}.`;
+
   return (
-    <section className="py-14 md:py-20 bg-hero">
-      <div className="container mx-auto px-4 text-center">
-        <h1 className="text-3xl md:text-5xl font-bold mb-4 max-w-3xl mx-auto leading-tight text-foreground">
-          Dumpster Rental in <span className="text-primary">{place}</span>
-        </h1>
-        <p className="text-base md:text-lg max-w-2xl mx-auto mb-8 text-muted-foreground">
-          See your local price in seconds, check the dumpster fits your driveway, and book online.
-        </p>
+    <section className="bg-hero">
+      <div className="container mx-auto px-4 pb-10 pt-12 md:pt-16 lg:pb-14 lg:pt-20">
+        <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.08fr)] lg:gap-14">
+          <div>
+            <h1 className="text-4xl font-bold leading-[1.06] tracking-tight text-foreground sm:text-5xl xl:text-6xl">
+              Dumpster rental in <span className="whitespace-nowrap">{place}</span>
+            </h1>
+            <p className="mt-5 max-w-xl text-lg text-muted-foreground">
+              {facts} Enter your delivery address and see the price of each size before you book.
+            </p>
+            <div className="mt-8 flex flex-col items-start gap-x-6 gap-y-4 sm:flex-row sm:items-center">
+              <Button variant="cta" size="lg" className="h-14 w-full px-10 text-lg sm:w-auto" asChild>
+                <Link to="/quote">Check your price</Link>
+              </Button>
+              <Link to="/size-helper" className="text-sm font-semibold text-primary hover:underline">
+                Not sure what size? Use the size helper
+              </Link>
+            </div>
+          </div>
 
-        <QuoteForm />
+          <figure className="mx-auto w-full max-w-2xl">
+            {heroPhoto ? (
+              <img
+                src={heroPhoto.src}
+                alt={heroPhoto.alt}
+                className="aspect-[4/3] w-full rounded-xl object-cover"
+              />
+            ) : (
+              <>
+                <HeroScene />
+                <figcaption className="mt-1 text-center text-xs text-muted-foreground">
+                  Drawn to scale, so you can see how much driveway it takes.
+                </figcaption>
+              </>
+            )}
+          </figure>
+        </div>
+      </div>
 
-        <p className="mt-10 text-sm text-muted-foreground">
-          Not sure what size you need?{" "}
-          <Link to="/size-helper" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
-            <Ruler className="h-4 w-4" /> Use the size helper
-          </Link>
-        </p>
+      <div className="border-t border-border">
+        <div className="container mx-auto px-4 py-5">
+          {featuredReview ? (
+            <figure className="flex flex-col gap-1 text-sm md:flex-row md:items-baseline md:gap-5">
+              <blockquote className="text-foreground">“{featuredReview.text}”</blockquote>
+              <figcaption className="shrink-0 text-muted-foreground">
+                {featuredReview.name}, {featuredReview.source} review, {featuredReview.date}
+              </figcaption>
+            </figure>
+          ) : (
+            <ul className="grid gap-x-10 gap-y-2 text-sm text-foreground md:grid-cols-3">
+              <li>Your price in seconds, from your address.</li>
+              <li>A to-scale check that it fits your driveway.</li>
+              <li>Order online in a few minutes, with no phone call.</li>
+            </ul>
+          )}
+        </div>
       </div>
     </section>
   );

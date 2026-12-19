@@ -47,6 +47,16 @@ With a Google Maps browser key, the placement step shows an aerial photo of the 
 
 A browser key is visible to every visitor, so the website restriction is what protects it. Without the key the site shows the measured driveway checker and never calls Google.
 
+## Home page and delivery address lookup
+
+The home page opens with one button, "Check your price", which leads to the quote form at `/quote`.
+
+- **Picture.** The first screen draws a dumpster to scale. To show a photo instead, put the file in `public/` and set `heroPhoto` in `src/config/business.ts`. Use a photo the business owns.
+- **Review.** `featuredReview` in the same file shows one real customer review under the first screen. Leave it `null` until there is one to quote.
+- **Numbers.** The ZIP count and starting price in the first paragraph are read live from Supabase (`service_zip_codes`, `pricing_public`). If either can't be read, the sentence is written without it.
+
+With the Google Maps key above, the quote form's ZIP box becomes a delivery address box that suggests addresses as the customer types. For the suggestions, also enable **"Places API (New)"** in Google Cloud and allow it under the key's "API restrictions". Until that is done the box still takes a typed address or a ZIP code; it just shows no suggestions. Only the ZIP is saved with a quote request. The street stays in the customer's browser tab so the booking page can fill it in.
+
 ## Card payment at booking (Stripe)
 
 When this is set up, the last booking button becomes "Continue to payment". The order is saved first, then the customer pays on Stripe's own page and comes back to `/order/payment`. The site never handles a card number.

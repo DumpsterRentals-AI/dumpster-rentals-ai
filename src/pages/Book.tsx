@@ -51,6 +51,7 @@ import {
 } from "@/lib/booking";
 import { checkoutEnabled, formatMoney, readOrderSummary, saveOrderSummary } from "@/lib/payments";
 import { downloadCalendar } from "@/lib/size-helper/calendar";
+import { readQuoteHandoff } from "@/lib/quote-handoff";
 
 const wasteTypes = [
   "General Waste",
@@ -111,10 +112,15 @@ const Book = () => {
   const initialProject = (params.get("project") ?? "residential") as ProjectType;
   // The plan the size helper saved for this tab, if the customer came from there.
   const [handoff] = useState(() => (params.get("from") === "helper" ? readHelperHandoff() : null));
+  // The street address given to the quote form, if the customer came from there with this ZIP.
+  const [quotedAddress] = useState(() =>
+    params.get("from") === "quote" ? (readQuoteHandoff(initialZip)?.address ?? "") : "",
+  );
+  const startAddress = handoff?.address ?? quotedAddress;
   // The helper already covered the spot, so the checker stays folded until asked for.
   const [showChecker, setShowChecker] = useState(!handoff?.placementNotes);
   // The street address as last finished typing, so the aerial photo is not looked up on every keystroke.
-  const [mapAddress, setMapAddress] = useState(handoff?.address ?? "");
+  const [mapAddress, setMapAddress] = useState(startAddress);
 
   const [zip, setZip] = useState(initialZip);
   const [zipInput, setZipInput] = useState(initialZip);
@@ -137,7 +143,7 @@ const Book = () => {
       customerPhone: "",
       customerEmail: "",
       companyName: "",
-      address: handoff?.address ?? "",
+      address: startAddress,
       projectType: projectTypeValues.includes(initialProject) ? initialProject : "residential",
       deliveryDate: "",
       timePreference: "any",

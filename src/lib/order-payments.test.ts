@@ -17,6 +17,8 @@ import {
 import { allowedOrigin } from "../../supabase/functions/_shared/site-origins";
 
 const ORDER_ID = "0b6f3c1e-58a2-4d0f-9d3e-6a1f2b7c8d90";
+/** The secret the browser sent with the order. */
+const TOKEN = "7d1c2a94-3b5e-4f60-8a71-c2d3e4f5a6b7";
 const SITE = "https://leesburgdumpsters.com";
 
 const order = (over: Partial<OrderForPayment> = {}): OrderForPayment => ({
@@ -28,6 +30,7 @@ const order = (over: Partial<OrderForPayment> = {}): OrderForPayment => ({
   pricing_id: "price-20",
   total_est: 645,
   customer_email: "customer@example.com",
+  checkout_token: TOKEN,
   ...over,
 });
 
@@ -177,7 +180,8 @@ describe("allowedOrigin", () => {
 });
 
 describe("startCheckout", () => {
-  const ask = (deps: Deps, body: Record<string, unknown> = { orderId: ORDER_ID, origin: SITE }) => startCheckout(body, deps);
+  const ask = (deps: Deps, body: Record<string, unknown> = { orderId: ORDER_ID, token: TOKEN, origin: SITE }) =>
+    startCheckout(body, deps);
 
   it("opens a payment page for the price list's amount and notes it as pending", async () => {
     const w = world();
@@ -210,15 +214,46 @@ describe("startCheckout", () => {
   });
 
   it("refuses a bad order id, an unknown order and a cancelled order", async () => {
-    expect(await ask(world().deps, { orderId: "1 or 1=1", origin: SITE })).toMatchObject({ status: 400 });
+    expect(await ask(world().deps, { orderId: "1 or 1=1", token: TOKEN, origin: SITE })).toMatchObject({ status: 400 });
     expect(await ask(world({ order: null }).deps)).toMatchObject({ status: 404, body: { code: "no-order" } });
     expect(await ask(world({ order: order({ status: "cancelled" }) }).deps)).toMatchObject({ status: 409, body: { code: "cancelled" } });
   });
 
   it("refuses to send the customer back to another website", async () => {
     const w = world();
-    expect(await ask(w.deps, { orderId: ORDER_ID, origin: "https://example.com" })).toMatchObject({ status: 400, body: { code: "bad-origin" } });
+    expect(await ask(w.deps, { orderId: ORDER_ID, token: TOKEN, origin: "https://example.com" })).toMatchObject({
+      status: 400,
+      body: { code: "bad-origin" },
+    });
     expect(w.created).toHaveLength(0);
+  });
+
+  it("opens nothing for someone who only knows the order id", async () => {
+    const w = world();
+    const stranger = "11111111-2222-4333-8444-555555555555";
+
+    expect(await ask(w.deps, { orderId: ORDER_ID, origin: SITE })).toMatchObject({ status: 400, body: { code: "bad-request" } });
+    expect(await ask(w.deps, { orderId: ORDER_ID, token: "guess", origin: SITE })).toMatchObject({ status: 400 });
+
+    // A wrong token gets the very same answer as an order that does not exist.
+    const wrong = await ask(w.deps, { orderId: ORDER_ID, token: stranger, origin: SITE });
+    const missing = await ask(world({ order: null }).deps, { orderId: ORDER_ID, token: stranger, origin: SITE });
+    expect(wrong).toEqual(missing);
+    expect(wrong).toMatchObject({ status: 404, body: { code: "no-order" } });
+
+    expect(w.created).toHaveLength(0);
+    expect(w.payments).toHaveLength(0);
+  });
+
+  it("cannot be opened at all for an order saved without a token", async () => {
+    const w = world({ order: order({ checkout_token: null }) });
+    expect(await ask(w.deps)).toMatchObject({ status: 404, body: { code: "no-order" } });
+    expect(w.created).toHaveLength(0);
+  });
+
+  it("accepts the token however its letters are cased", async () => {
+    const w = world();
+    expect(await ask(w.deps, { orderId: ORDER_ID, token: TOKEN.toUpperCase(), origin: SITE })).toMatchObject({ status: 200 });
   });
 
   it("does not take a second payment for a paid order", async () => {
@@ -262,6 +297,20 @@ describe("startCheckout", () => {
     const retry = world({ payments: [{ id: "pay-1", status: "failed", processor_ref: "cs_test_old0000000" }] });
     await ask(retry.deps);
     expect(retry.created[0].idempotencyKey).not.toBe(first.created[0].idempotencyKey);
+  });
+
+  it("gives two of the site's addresses the same payment page, not one each", async () => {
+    const apex = world();
+    const www = world();
+    const otherCity = world();
+    await ask(apex.deps, { orderId: ORDER_ID, token: TOKEN, origin: "https://leesburgdumpsters.com" });
+    await ask(www.deps, { orderId: ORDER_ID, token: TOKEN, origin: "https://www.leesburgdumpsters.com" });
+    await ask(otherCity.deps, { orderId: ORDER_ID, token: TOKEN, origin: "https://restondumpsterrental.com" });
+
+    const key = apex.created[0].idempotencyKey;
+    expect(www.created[0].idempotencyKey).toBe(key);
+    expect(otherCity.created[0].idempotencyKey).toBe(key);
+    expect(key).not.toMatch(/leesburg|reston|www/);
   });
 
   it("says so when the payment page does not open", async () => {

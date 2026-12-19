@@ -377,6 +377,7 @@ export type Database = {
         Row: {
           address: string
           base_price: number
+          checkout_token: string | null
           city: string | null
           company_name: string | null
           created_at: string | null
@@ -417,6 +418,7 @@ export type Database = {
         Insert: {
           address: string
           base_price: number
+          checkout_token?: string | null
           city?: string | null
           company_name?: string | null
           created_at?: string | null
@@ -457,6 +459,7 @@ export type Database = {
         Update: {
           address?: string
           base_price?: number
+          checkout_token?: string | null
           city?: string | null
           company_name?: string | null
           created_at?: string | null
@@ -1213,6 +1216,13 @@ export type Database = {
           service_id: string
           service_name: string
           similarity: number
+        }[]
+      }
+      order_brief: {
+        Args: { p_id: string; p_token: string }
+        Returns: {
+          order_number: string
+          total_est: number
         }[]
       }
       populate_geometry_columns:

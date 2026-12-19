@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { fetchOrderBrief } from "@/lib/payments";
 
 export const PROJECT_TYPES = [
   { value: "residential", label: "Residential" },
@@ -218,21 +219,45 @@ export interface OrderResult {
   orderId: string | null;
   orderNumber: string;
   total: number;
+  /**
+   * The secret saved with the order. Only the browser that placed the order
+   * holds it, and the payment page is opened only for whoever sends it back.
+   * Null when the order was saved without one, so it can't be paid online.
+   */
+  checkoutToken: string | null;
+}
+
+/** A fresh random id. Null when this browser can't make a safe random value. */
+export function randomUuid(): string | null {
+  const c = typeof crypto !== "undefined" ? crypto : null;
+  if (!c) return null;
+  if (typeof c.randomUUID === "function") return c.randomUUID();
+  if (typeof c.getRandomValues !== "function") return null;
+  const b = c.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const hex = Array.from(b, (n) => n.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/** Did the database refuse the order only because it has no column for the secret yet? */
+export function tokenColumnMissing(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return (error.code === "PGRST204" || error.code === "42703") && (error.message ?? "").includes("checkout_token");
 }
 
 /**
- * Persist a booking: record the converted lead, then create the order. The
- * `quote_requests` id is generated client-side because the public role cannot
- * read that table back; the order is the only row we read back (anon SELECT is
- * permitted on `orders`).
+ * Persist a booking: record the converted lead, then create the order.
+ *
+ * The public key can write these two tables but not read them, so both ids are
+ * made here rather than read back. The order also gets a secret; its number
+ * and total are then fetched through a lookup that answers only for that
+ * secret (see `fetchOrderBrief`).
  */
 export async function submitBooking(s: BookingSubmission): Promise<OrderResult> {
   const pricing = computePricing(s.size.base_price, s.size.tax_rate);
   const debris = s.debrisTypes.length ? s.debrisTypes.join(", ") : "General Waste";
-  const quoteId =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID()
-      : undefined;
+  const quoteId = randomUuid() ?? undefined;
 
   const { error: quoteError } = await supabase.from("quote_requests").insert({
     ...(quoteId ? { id: quoteId } : {}),
@@ -247,37 +272,57 @@ export async function submitBooking(s: BookingSubmission): Promise<OrderResult> 
   });
   if (quoteError) throw quoteError;
 
-  const { data, error } = await supabase
-    .from("orders")
-    .insert({
-      customer_name: s.customerName,
-      customer_phone: s.customerPhone,
-      customer_email: s.customerEmail || null,
-      company_name: s.companyName || null,
-      address: s.address,
-      city: s.city || null,
-      state: s.state || null,
-      zip_code: s.zip,
-      debris_type: debris,
-      project_type: s.projectType,
-      size_yards: s.size.size_yards,
-      base_price: s.size.base_price,
-      tax_amount: pricing.taxAmount,
-      total_est: pricing.total,
-      delivery_date: s.deliveryDate,
-      time_preference: s.timePreference || null,
-      placement_notes: s.placementNotes || null,
-      street_permit_needed: s.streetPermitNeeded,
-      ...(s.size.rental_period_days != null ? { rental_days: s.size.rental_period_days } : {}),
-      tonnage_included: s.size.tonnage_included,
-      tonnage_overage_rate: s.size.tonnage_overage_rate,
-      pricing_id: s.size.pricing_id,
-      ...(quoteId ? { quote_request_id: quoteId } : {}),
-      source: "website",
-    })
-    .select("id,order_number,total_est")
-    .single();
+  const order = {
+    customer_name: s.customerName,
+    customer_phone: s.customerPhone,
+    customer_email: s.customerEmail || null,
+    company_name: s.companyName || null,
+    address: s.address,
+    city: s.city || null,
+    state: s.state || null,
+    zip_code: s.zip,
+    debris_type: debris,
+    project_type: s.projectType,
+    size_yards: s.size.size_yards,
+    base_price: s.size.base_price,
+    tax_amount: pricing.taxAmount,
+    total_est: pricing.total,
+    delivery_date: s.deliveryDate,
+    time_preference: s.timePreference || null,
+    placement_notes: s.placementNotes || null,
+    street_permit_needed: s.streetPermitNeeded,
+    ...(s.size.rental_period_days != null ? { rental_days: s.size.rental_period_days } : {}),
+    tonnage_included: s.size.tonnage_included,
+    tonnage_overage_rate: s.size.tonnage_overage_rate,
+    pricing_id: s.size.pricing_id,
+    ...(quoteId ? { quote_request_id: quoteId } : {}),
+    source: "website",
+  };
+  const orderId = randomUuid();
+  const save = (token: string | null) =>
+    supabase
+      .from("orders")
+      .insert({ ...(orderId ? { id: orderId } : {}), ...order, ...(token ? { checkout_token: token } : {}) });
+
+  // Without an id of our own there is nothing to look the order up by, so no secret either.
+  let checkoutToken = orderId ? randomUuid() : null;
+  let { error } = await save(checkoutToken);
+  // A database that has no column for the secret yet still takes the order. It just can't be paid online.
+  if (error && checkoutToken && tokenColumnMissing(error)) {
+    checkoutToken = null;
+    ({ error } = await save(null));
+  }
   if (error) throw error;
 
-  return { orderId: data.id ?? null, orderNumber: data.order_number ?? "PENDING", total: data.total_est };
+  // The order is saved. Nothing below may fail the booking, or the customer would place it twice.
+  const brief = orderId
+    ? ((await fetchOrderBrief(orderId, checkoutToken)) ?? (await fetchOrderBrief(orderId, checkoutToken)))
+    : null;
+
+  return {
+    orderId,
+    orderNumber: brief?.orderNumber ?? "PENDING",
+    total: brief?.total ?? pricing.total,
+    checkoutToken,
+  };
 }

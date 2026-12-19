@@ -251,6 +251,7 @@ const Book = () => {
       if (payOnline && result.orderId) {
         saveOrderSummary({
           orderId: result.orderId,
+          ...(result.checkoutToken ? { token: result.checkoutToken } : {}),
           orderNumber: result.orderNumber,
           total: result.total,
           sizeYards: selectedSize.size_yards,
@@ -260,7 +261,11 @@ const Book = () => {
         });
         // The order is saved. The payment page takes it from here, and replaces
         // this page in the history so Back can't lead to booking it twice.
-        navigate(`/order/payment?order=${result.orderId}`, { replace: true, state: { start: true } });
+        // The order's secret rides along in case this browser blocks tab storage.
+        navigate(`/order/payment?order=${result.orderId}`, {
+          replace: true,
+          state: { start: true, token: result.checkoutToken },
+        });
         return;
       }
       setOrderResult(result);

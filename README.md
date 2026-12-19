@@ -47,6 +47,45 @@ With a Google Maps browser key, the placement step shows an aerial photo of the 
 
 A browser key is visible to every visitor, so the website restriction is what protects it. Without the key the site shows the measured driveway checker and never calls Google.
 
+## Card payment at booking (Stripe)
+
+When this is set up, the last booking button becomes "Continue to payment". The order is saved first, then the customer pays on Stripe's own page and comes back to `/order/payment`. The site never handles a card number.
+
+```
+/book  ->  order saved  ->  order-checkout  ->  Stripe payment page  ->  /order/payment
+                            (works out the amount                         (order-payment asks Stripe
+                             from the price list)                          how it ended and records it)
+```
+
+The amount is worked out on the server from `dra_pricing` and `service_areas`. The browser only says which order to pay for. If the total saved with the order doesn't match the price list, no payment page is opened.
+
+Three Supabase Edge Functions do the work:
+
+- `supabase/functions/order-checkout` opens the payment page.
+- `supabase/functions/order-payment` tells the returning customer how the payment ended and records it in the `payments` table.
+- `supabase/functions/order-payment-webhook` records the payment when the customer pays but closes the tab before coming back. Stripe calls it, so it checks Stripe's signature instead of a Supabase login (`verify_jwt = false` in `supabase/config.toml`).
+
+To switch it on:
+
+1. Apply `supabase/migrations/20261219100000_fix_payments_allowed_values.sql`. Until then the `payments` table refuses the status `captured`.
+2. Deploy the functions:
+
+   ```sh
+   supabase functions deploy order-checkout
+   supabase functions deploy order-payment
+   supabase functions deploy order-payment-webhook --no-verify-jwt
+   ```
+
+3. Make sure a Stripe secret key is stored as a Supabase secret. The functions read `STRIPE_CHECKOUT_KEY` first and fall back to `STRIPE_SECRET_KEY`. A test key (`sk_test_...`) takes test cards only, such as 4242 4242 4242 4242.
+4. In Stripe, add a webhook endpoint for `https://<project-ref>.supabase.co/functions/v1/order-payment-webhook` with the events `checkout.session.completed` and `checkout.session.expired`. Store its signing secret as the Supabase secret `STRIPE_ORDER_WEBHOOK_SECRET`.
+5. The site addresses allowed to start a payment are listed in `supabase/functions/_shared/site-origins.ts`. Add a new domain there, or put it in the `CHECKOUT_ALLOWED_ORIGINS` secret (comma separated).
+
+Without a Stripe key, or before the functions are deployed, booking works as before: the button says "Place Order" and no payment is taken.
+
+An order is paid when it has a row in `payments` with status `captured`. An order with no such row was saved but not paid, so check before dispatching. Refunds are made in the Stripe dashboard. Saving a card for later charges (extra weight, extra days) is not included.
+
+`vercel.json` sends every address to the app, which the return from Stripe (`/order/payment`) and the driver link (`/placement`) both need.
+
 ## Deployment
 
 The current live site is available at https://dumpsterrentalsai.vercel.app/.

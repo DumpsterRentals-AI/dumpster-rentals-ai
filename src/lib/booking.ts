@@ -214,6 +214,8 @@ export interface BookingSubmission {
 }
 
 export interface OrderResult {
+  /** The saved order's id, used to open its payment page. */
+  orderId: string | null;
   orderNumber: string;
   total: number;
 }
@@ -273,9 +275,9 @@ export async function submitBooking(s: BookingSubmission): Promise<OrderResult> 
       ...(quoteId ? { quote_request_id: quoteId } : {}),
       source: "website",
     })
-    .select("order_number,total_est")
+    .select("id,order_number,total_est")
     .single();
   if (error) throw error;
 
-  return { orderNumber: data.order_number ?? "PENDING", total: data.total_est };
+  return { orderId: data.id ?? null, orderNumber: data.order_number ?? "PENDING", total: data.total_est };
 }

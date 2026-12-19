@@ -16,6 +16,7 @@ import JobType from "./pages/JobType";
 import Book from "./pages/Book";
 import SizeHelper from "./pages/SizeHelper";
 import PlacementView from "./pages/PlacementView";
+import OrderPayment from "./pages/OrderPayment";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -40,6 +41,7 @@ const App = () => (
           <Route path="/book" element={<Book />} />
           <Route path="/size-helper" element={<SizeHelper />} />
           <Route path="/placement" element={<PlacementView />} />
+          <Route path="/order/payment" element={<OrderPayment />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

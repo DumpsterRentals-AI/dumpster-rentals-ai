@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { useSearchParams, Link } from "react-router-dom";
+import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
   CalendarPlus,
   CheckCircle,
+  CreditCard,
   Loader2,
+  Lock,
   XCircle,
   Truck,
   ArrowLeft,
@@ -46,6 +49,7 @@ import {
   readHelperHandoff,
   submitBooking,
 } from "@/lib/booking";
+import { checkoutEnabled, formatMoney, readOrderSummary, saveOrderSummary } from "@/lib/payments";
 import { downloadCalendar } from "@/lib/size-helper/calendar";
 
 const wasteTypes = [
@@ -97,6 +101,7 @@ type Step = "details" | "review" | "done";
 
 const Book = () => {
   const [params] = useSearchParams();
+  const navigate = useNavigate();
   const initialZip = (params.get("zip") ?? "").replace(/\D/g, "").slice(0, 5);
   const initialSize = Number(params.get("size")?.replace(/\D/g, "")) || null;
   const initialDebris = (params.get("debris") ?? "")
@@ -143,6 +148,20 @@ const Book = () => {
       customerType: "Homeowner",
       spotClear: false,
     },
+  });
+
+  // Card payment is offered only when it is set up. Otherwise booking works as it always has.
+  const { data: payOnline = false } = useQuery({
+    queryKey: ["checkout-enabled"],
+    queryFn: checkoutEnabled,
+    enabled: pricingState === "ok",
+    staleTime: 5 * 60_000,
+    retry: false,
+  });
+  // An order saved earlier in this tab that still needs paying, so the customer doesn't book it twice.
+  const [unpaidOrder] = useState(() => {
+    const saved = readOrderSummary();
+    return saved && !saved.paid ? saved : null;
   });
 
   const loadPricing = async (zipToLoad: string) => {
@@ -229,6 +248,21 @@ const Book = () => {
           }) || undefined,
         streetPermitNeeded: v.streetPermitNeeded,
       });
+      if (payOnline && result.orderId) {
+        saveOrderSummary({
+          orderId: result.orderId,
+          orderNumber: result.orderNumber,
+          total: result.total,
+          sizeYards: selectedSize.size_yards,
+          deliveryDate: v.deliveryDate,
+          rentalDays: selectedSize.rental_period_days ?? Number(v.keepDays),
+          spot: v.streetPermitNeeded ? "street" : "driveway",
+        });
+        // The order is saved. The payment page takes it from here, and replaces
+        // this page in the history so Back can't lead to booking it twice.
+        navigate(`/order/payment?order=${result.orderId}`, { replace: true, state: { start: true } });
+        return;
+      }
       setOrderResult(result);
       setStep("done");
       window.scrollTo({ top: 0, behavior: "smooth" });
@@ -240,6 +274,8 @@ const Book = () => {
   };
 
   const values = form.getValues();
+  // Amounts that will be charged to a card are shown to the cent.
+  const price = payOnline ? formatMoney : formatCurrency;
   const keepDays = Number(form.watch("keepDays"));
   const includedDays = selectedSize?.rental_period_days ?? null;
 
@@ -331,6 +367,18 @@ const Book = () => {
 
             {step === "details" && (
               <form onSubmit={goToReview} className="space-y-8">
+                {unpaidOrder ? (
+                  <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-warn-soft p-4 text-sm">
+                    <CreditCard className="h-5 w-5 shrink-0 text-warn" />
+                    <p className="flex-1 min-w-[200px] text-foreground">
+                      <span className="font-semibold">Order {unpaidOrder.orderNumber} is saved but not paid yet.</span>{" "}
+                      No need to book it again.
+                    </p>
+                    <Button type="button" variant="outline" size="sm" className="font-semibold" asChild>
+                      <Link to={`/order/payment?order=${unpaidOrder.orderId}`}>Finish paying</Link>
+                    </Button>
+                  </div>
+                ) : null}
                 {handoff ? (
                   <div className="flex gap-3 rounded-xl border border-border bg-secondary p-4 text-sm">
                     <Ruler className="h-5 w-5 shrink-0 text-primary" />
@@ -737,14 +785,14 @@ const Book = () => {
                   <dl className="text-sm divide-y divide-border">
                     <div className="flex justify-between py-2">
                       <dt className="text-muted-foreground">Base price</dt>
-                      <dd className="text-foreground">{formatCurrency(pricing.basePrice)}</dd>
+                      <dd className="text-foreground">{price(pricing.basePrice)}</dd>
                     </div>
                     {pricing.taxAmount > 0 && (
                       <div className="flex justify-between py-2">
                         <dt className="text-muted-foreground">
                           Tax ({(pricing.taxRate * 100).toFixed(2)}%)
                         </dt>
-                        <dd className="text-foreground">{formatCurrency(pricing.taxAmount)}</dd>
+                        <dd className="text-foreground">{price(pricing.taxAmount)}</dd>
                       </div>
                     )}
                     {selectedSize.tonnage_included != null && (
@@ -760,8 +808,8 @@ const Book = () => {
                       </div>
                     )}
                     <div className="flex justify-between py-3 text-base font-bold">
-                      <dt className="text-foreground">Estimated total</dt>
-                      <dd className="text-primary">{formatCurrency(pricing.total)}</dd>
+                      <dt className="text-foreground">{payOnline ? "Due today" : "Estimated total"}</dt>
+                      <dd className="text-primary">{price(pricing.total)}</dd>
                     </div>
                   </dl>
                 </section>
@@ -814,13 +862,23 @@ const Book = () => {
                   >
                     {submitting ? (
                       <>
-                        <Loader2 className="h-4 w-4 animate-spin mr-2" /> Placing order…
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />{" "}
+                        {payOnline ? "Saving your order…" : "Placing order…"}
+                      </>
+                    ) : payOnline ? (
+                      <>
+                        <Lock className="h-4 w-4" /> Continue to payment · {price(pricing.total)}
                       </>
                     ) : (
                       `Place Order · ${formatCurrency(pricing.total)}`
                     )}
                   </Button>
                 </div>
+                {payOnline ? (
+                  <p className="text-center text-xs text-muted-foreground">
+                    Next you'll pay by card on Stripe's secure page. This site never sees your card number.
+                  </p>
+                ) : null}
                 <p className="text-center text-xs text-muted-foreground flex items-center justify-center gap-1">
                   <Phone className="h-3 w-3" /> Prefer to book by phone? Call (888) 555-1234
                 </p>

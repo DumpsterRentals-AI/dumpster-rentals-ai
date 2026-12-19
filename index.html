@@ -1,0 +1,1083 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dumpster size helper</title>
+<meta name="claude:search" content="A free dumpster size calculator. Pick a project such as a kitchen remodel, roof tear-off or garage cleanout, or describe it in plain words, and it estimates the debris volume and weight and recommends a 10, 15, 20, 30 or 40 yard roll-off dumpster. Calm blue and white design with a drawing of how full the dumpster will be.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@500;700;800&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;
+--bg:light-dark(#f5fafe,#0f1a22);--card:light-dark(#ffffff,#16242f);--side:light-dark(#ffffff,#121e28);--ink:light-dark(#17324a,#e6eef3);--mute:light-dark(#5b7180,#9fb3c0);--line:light-dark(#e3ebf2,#25384a);
+--blue:light-dark(#1b76c2,#6fb3e0);--blue-soft:light-dark(#e8f3fd,#1b3344);--acc:light-dark(#e8772e,#f39a5c);--acc-soft:light-dark(#fdf0e6,#3a2717);--warn:light-dark(#9a4d0b,#f3b27a);
+--ok:light-dark(#1f8a55,#5fd39a);--ok-soft:light-dark(#e3f5ea,#163326);--bad:light-dark(#c0392b,#ff8c7c);--bad-soft:light-dark(#fdeae7,#3b1c18);--amb:light-dark(#b9770a,#f2c35b);--amb-soft:light-dark(#fdf3dc,#3a2e12);
+--sky1:light-dark(#aee0ff,#0d1b2b);--sky2:light-dark(#f2fbff,#27405c);--lawn:light-dark(#9bd876,#2c5437);--lawn2:light-dark(#79b655,#234a2e);--drive:light-dark(#e6e9ed,#3b4651);--joint:light-dark(#c9cfd6,#2c3640);
+--wall:light-dark(#f7ecd9,#5b5f66);--wall2:light-dark(#ead9bd,#4b4f56);--roof:light-dark(#b5563b,#6b3a2e);--glass:light-dark(#bfe3f6,#f5d77a);--leaf:light-dark(#4f9d4c,#21472c);--leaf2:light-dark(#6dbb5c,#2a5a37);--sun:light-dark(#ffd766,#e8edf2);--trim:light-dark(#ffffff,#8a9099);--cloud:light-dark(#ffffff,#4a6480);
+--mono:"JetBrains Mono",ui-monospace,Menlo,Consolas,monospace;--shadow:0 2px 6px rgb(16 40 60/.08),0 12px 32px rgb(16 40 60/.14)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--side);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:grid;grid-template-columns:392px minmax(0,1fr);overflow:hidden}
+h1,h2,h3{font-family:Manrope,Inter,sans-serif;line-height:1.15;margin:0;letter-spacing:-.015em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{-webkit-tap-highlight-color:transparent;cursor:pointer}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* ---------- side panel ---------- */
+.side{overflow-y:auto;padding:22px 24px 28px;border-right:1px solid var(--line);background:var(--side)}
+.brand{display:flex;align-items:center;gap:8px;font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);margin-bottom:8px}
+.brand i{width:26px;height:26px;border-radius:8px;background:var(--acc);display:grid;place-items:center}
+.brand svg{width:16px;height:16px;fill:none;stroke:#fff;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+h1{font-size:25px;font-weight:800}
+.mono{font-family:var(--mono);font-size:12.5px;color:var(--mute);margin:6px 0 0;font-weight:500}
+.lede{color:var(--mute);margin:8px 0 0;font-size:14.5px}
+.sec{font-family:Inter,sans-serif;font-size:11.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin:24px 0 10px}
+.tabs{display:flex;gap:4px;background:var(--bg);padding:4px;border-radius:12px;border:1px solid var(--line)}
+.tabs button{flex:1;border:0;background:none;padding:8px;border-radius:9px;font-weight:600;color:var(--mute);min-height:44px}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgb(16 40 60/.16)}
+#pane-pick,#pane-ask{margin-top:12px}
+
+.projects{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.projects button{--h:var(--blue);border:1px solid var(--line);background:var(--card);border-radius:14px;padding:7px 10px 7px 7px;min-height:52px;display:flex;align-items:center;gap:10px;font-weight:600;font-size:14.5px;text-align:left;transition:border-color .15s,background .15s,transform .1s}
+.projects i{width:36px;height:36px;border-radius:10px;flex:none;display:grid;place-items:center;background:color-mix(in srgb,var(--h) 16%,var(--card))}
+.projects svg{width:22px;height:22px;fill:none;stroke:var(--h);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.projects button:hover{border-color:var(--h)}
+.projects button:active{transform:scale(.98)}
+.projects button[aria-pressed=true]{border-color:var(--h);background:color-mix(in srgb,var(--h) 9%,var(--card));box-shadow:inset 0 0 0 1px var(--h)}
+.projects button[aria-pressed=true] i{background:var(--h)}
+.projects button[aria-pressed=true] svg{stroke:#fff}
+
+.fields{display:grid;gap:16px}
+.field label{display:block;font-weight:600;font-size:14px;margin-bottom:8px}
+.field small{color:var(--mute);font-size:12.5px;display:block;margin-top:6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:8px 16px;min-height:44px;font-weight:500}
+.seg button:hover{border-color:var(--blue)}
+.seg button[aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:light-dark(#fff,#0f1a22);font-weight:600}
+.num{display:flex;align-items:center;gap:8px}
+.num button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:20px;font-weight:600;color:var(--blue);flex:none}
+.num button:hover{border-color:var(--blue)}
+input[type=number],textarea{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;font-size:16px}
+input[type=number]{max-width:120px;min-height:44px;text-align:center;font-family:var(--mono);font-weight:700;-moz-appearance:textfield;appearance:textfield}
+input[type=number]::-webkit-inner-spin-button{-webkit-appearance:none}
+input:focus,textarea:focus{outline:0;border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+textarea{min-height:120px;resize:vertical;line-height:1.5;display:block}
+.go{margin-top:10px;width:100%;border:0;background:var(--acc);color:light-dark(#fff,#1d1206);font-weight:700;padding:12px;border-radius:999px;min-height:50px;font-size:16px;box-shadow:0 6px 16px color-mix(in srgb,var(--acc) 35%,transparent)}
+.go:disabled{opacity:.6;cursor:wait}
+.hint{font-size:12.5px;color:var(--mute);margin:10px 0 0}
+.tabs button{font-size:14.5px;padding:8px 4px}
+.itadd{display:flex;gap:8px;margin-top:14px}
+.itadd input{flex:1;min-width:0;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;font-size:16px;min-height:48px}
+.itadd button{border:0;background:var(--blue);color:#fff;font-weight:700;border-radius:12px;padding:0 18px;min-height:48px}
+.itadd button:disabled{opacity:.6;cursor:wait}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.quick button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 13px;min-height:44px;font-size:14px;font-weight:500}
+.quick button:hover{border-color:var(--blue)}
+.mine{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.mine li{border:1px solid var(--line);border-left:7px solid var(--h);background:var(--card);border-radius:14px;padding:8px 8px 10px 12px}
+.mine .r1{display:flex;align-items:center;gap:6px}
+.mine .r1 b{flex:1;min-width:0;font-size:15px}
+.mine .r1 output{font-family:var(--mono);font-weight:700;min-width:20px;text-align:center}
+.mine .r1 button{width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--card);font-size:19px;font-weight:600;color:var(--blue);flex:none}
+.mine .r1 button.x{border:0;background:none;color:var(--mute)}
+.mine .r2{display:flex;align-items:center;gap:5px;margin-top:4px;font-size:13px;color:var(--mute);flex-wrap:wrap}
+.mine .r2 input{width:60px;border:1px solid var(--line);background:var(--bg);border-radius:9px;padding:6px 4px;font:700 16px var(--mono);text-align:center;min-height:40px}
+.mine .r2 em{font-style:normal;margin-left:auto;font-size:12.5px}
+.tot{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--blue-soft);font-size:14px}
+.tot b{display:block;font-family:Manrope,sans-serif;font-size:16px}
+.tot:empty{display:none}
+body:not(.s3) .tag.drv,body:not(.s3) .tag.ok,body:not(.s3) .tag.grab{display:none}
+.tag.grab{background:var(--acc);color:#fff;font-family:inherit;box-shadow:0 2px 8px rgb(0 0 0/.25)}
+.ex{display:grid;gap:6px;margin-top:12px}
+.ex span{font-size:12.5px;color:var(--mute)}
+.ex button{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:9px 12px;font-size:14px;min-height:44px;text-align:left}
+.ex button:hover{border-color:var(--blue)}
+.photo{margin-top:8px;display:flex;align-items:center;gap:10px}
+.addp{border:1px dashed var(--blue);background:var(--blue-soft);color:var(--blue);border-radius:12px;padding:0 14px;min-height:44px;font-weight:600;font-size:14.5px;flex:1}
+.chip{display:flex;align-items:center;gap:8px;flex:1;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:5px 6px 5px 5px;font-size:14px}
+.chip img{width:44px;height:44px;border-radius:8px;object-fit:cover}
+.chip span{flex:1}
+.chip button{width:36px;height:36px;border:0;border-radius:9px;background:var(--bg);font-size:18px}
+.adj{display:block;margin-top:14px;font-size:12px;color:var(--mute)}
+.adj div{display:flex;justify-content:space-between}
+.adj b{color:var(--ink);font-family:var(--mono)}
+.adj input{width:100%;accent-color:var(--blue);height:28px;margin:2px 0 0}
+.err{color:var(--bad);font-size:14px;margin-top:8px}
+.err:empty{display:none}
+
+.est{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px}
+.est-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.est h2{font-size:19px;font-weight:800}
+.badge{font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap;background:var(--ok-soft);color:var(--ok)}
+.badge.amb{background:var(--amb-soft);color:var(--amb)}.badge.bad{background:var(--bad-soft);color:var(--bad)}
+.meter{height:12px;border-radius:999px;background:var(--bg);margin:14px 0 6px;overflow:hidden;border:1px solid var(--line)}
+.meter i{display:block;height:100%;border-radius:999px;background:var(--ok);transition:width .35s}
+.meter.amb i{background:var(--amb)}.meter.bad i{background:var(--bad)}
+.meter-l{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--mute)}
+.meter-l b{color:var(--ink);font-family:var(--mono);white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+.stat span{font-size:12px;color:var(--mute);display:block;margin-bottom:4px}
+.stat div{background:var(--bg);border-radius:10px;padding:8px 10px;display:flex;align-items:baseline;justify-content:space-between;gap:4px}
+.stat b{font-family:var(--mono);font-size:16px;font-weight:700}
+.stat em{font-style:normal;font-size:11.5px;color:var(--mute);font-family:var(--mono)}
+.note{margin-top:12px;padding:10px 12px;border-radius:12px;background:var(--acc-soft);color:var(--warn);font-size:13.5px}
+.note:empty{display:none}
+.items{margin:12px 0 0;padding:0;list-style:none;font-size:13.5px;color:var(--mute)}
+.items:empty{display:none}
+.items li{padding:6px 0;border-top:1px solid var(--line)}
+
+.guide{display:grid;gap:2px}
+.guide button{display:grid;grid-template-columns:76px minmax(0,1fr) auto;gap:8px;align-items:center;border:0;background:none;border-radius:10px;padding:0 10px;min-height:44px;text-align:left;font-size:14px}
+.guide button:hover{background:var(--bg)}
+.guide button.on{background:var(--blue-soft)}
+.guide b{font-weight:600;white-space:nowrap}
+.guide span,.guide em{font-family:var(--mono);font-size:12px;color:var(--mute);font-style:normal}
+.guide button.rec b::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-left:6px;vertical-align:middle}
+details{border-top:1px solid var(--line)}
+details:last-of-type{border-bottom:1px solid var(--line)}
+summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;justify-content:space-between;font-weight:600;font-size:14.5px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:18px;color:var(--mute);font-weight:500}
+details[open] summary::after{content:"–"}
+details p,details ul{color:var(--mute);margin:0 0 12px;font-size:14px}
+details ul{padding-left:18px}
+.fine{color:var(--mute);font-size:12px;margin:18px 0 0}
+
+.steps{list-style:none;margin:18px 0 0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.steps button{width:100%;border:0;background:none;padding:6px 0 4px;border-radius:10px;display:grid;justify-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--mute);min-height:52px;border-top:3px solid var(--line);border-radius:0}
+.steps i{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-family:var(--mono);font-size:12px;background:var(--bg);border:1px solid var(--line)}
+.steps button.done{border-top-color:var(--ok);color:var(--ink)}
+.steps button.done i{background:var(--ok);border-color:var(--ok);color:light-dark(#fff,#0f1a22)}
+.steps button[aria-current=step]{border-top-color:var(--acc);color:var(--ink)}
+.steps button[aria-current=step] i{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#1d1206)}
+.talk{margin-top:14px;border:1px solid var(--line);background:var(--card);border-radius:16px;padding:10px}
+.talk button{width:100%;min-height:48px;border:0;border-radius:12px;background:var(--blue);color:light-dark(#fff,#0f1a22);font-weight:700;font-size:15.5px}
+.talk button.on{background:var(--bad)}
+.talk p{margin:8px 4px 2px;font-size:13.5px;color:var(--mute)}
+.talk p b{color:var(--ink);font-weight:600}
+.q{font-family:Manrope,sans-serif;font-size:19px;font-weight:800;margin:20px 0 4px;letter-spacing:-.01em}
+.qs{color:var(--mute);font-size:14px;margin:0 0 14px}
+.nav{position:sticky;bottom:0;display:flex;gap:8px;margin:22px -24px 0;padding:12px 24px;background:var(--side);border-top:1px solid var(--line);z-index:2}
+.nav .go{margin:0;flex:1}
+.side{padding-bottom:0}
+.nav #back{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:0 20px;min-height:50px;font-weight:600}
+.checks{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+.checks li{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;font-size:14px;padding:10px 12px;border-radius:12px;background:var(--card);border:1px solid var(--line)}
+.checks li::before{content:"i";width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:12.5px;background:var(--blue-soft);color:var(--blue)}
+.checks li.ok{border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}.checks li.ok::before{content:"✓";background:var(--ok);color:light-dark(#fff,#0f1a22)}
+.checks li.warn{background:var(--amb-soft);border-color:transparent}.checks li.warn::before{content:"!";background:var(--amb);color:light-dark(#fff,#0f1a22)}
+.checks li.bad{background:var(--bad-soft);border-color:transparent}.checks li.bad::before{content:"!";background:var(--bad);color:light-dark(#fff,#0f1a22)}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.pair input[type=number]{max-width:none}
+select,input[type=date]{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;font-size:16px;min-height:48px}
+.have{display:grid;gap:6px}
+.have button{display:flex;align-items:center;gap:10px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 12px;min-height:48px;text-align:left;font-size:14.5px;font-weight:500}
+.have button::before{content:"";width:20px;height:20px;border-radius:6px;border:2px solid var(--line);flex:none;display:grid;place-items:center;font-size:13px;font-weight:800}
+.have button[aria-pressed=true]{border-color:var(--amb);background:var(--amb-soft)}
+.have button[aria-pressed=true]::before{content:"✓";background:var(--amb);border-color:var(--amb);color:light-dark(#fff,#0f1a22)}
+.sum{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:6px 16px;margin-top:16px}
+.sum div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:14.5px}
+.sum div:first-child{border-top:0}
+.sum span{color:var(--mute)}
+.sum b{text-align:right;font-weight:600}
+.price{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--blue-soft);font-size:14px}
+.price b{font-family:Manrope,sans-serif;font-size:20px;font-weight:800;color:var(--blue);display:block}
+.acts{display:grid;gap:8px;margin-top:14px}
+.acts .go{margin:0}
+.acts .alt{border:1px solid var(--line);background:var(--card);border-radius:999px;min-height:48px;font-weight:600}
+.holds{margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--ok-soft);font-size:14px}
+.holds b{display:block;font-weight:700;margin-bottom:2px}
+.holds ul{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:3px}
+.holds li::before{content:"✓ ";color:var(--ok);font-weight:800}
+.field input[type=text],.field input[type=email],.field input[type=tel]{width:100%;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;font-size:16px;min-height:48px}
+.sub{font-family:Manrope,sans-serif;font-weight:800;font-size:15px;margin:22px 0 10px}
+.tip{font-size:13px;color:var(--mute);margin:6px 2px 0}
+.ack{display:grid;grid-template-columns:24px minmax(0,1fr);gap:10px;align-items:start;margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--card);font-size:13.5px}
+.ack input{width:22px;height:22px;accent-color:var(--blue);margin:0}
+.sum div.tot{font-weight:700}
+.soon{font-size:13px;color:var(--mute);margin:12px 0 0;padding:10px 12px;border:1px dashed var(--line);border-radius:12px}
+
+/* ---------- stage ---------- */
+.stage{position:relative;overflow:hidden;background:var(--sky2)}
+#scene{position:absolute;left:0;top:16%;width:100%;height:64%;overflow:visible}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:none;touch-action:none;cursor:grab}
+#gl:active{cursor:grabbing}
+body.v3d #gl{display:block}
+body.v3d #scene,body.v3d #tags,body:not(.v3d) #tags3,body:not(.v3d) #hint{display:none}
+.views{left:20px;bottom:20px;padding:4px;display:none;gap:2px}
+body.has3d .views{display:flex}
+.views button{border:0;background:none;border-radius:12px;min-width:56px;min-height:44px;font-weight:700;font-size:14px}
+.views button[aria-pressed=true]{background:var(--blue);color:light-dark(#fff,#0f1a22)}
+.tag.drv{background:var(--blue);color:#fff}.tag.ok{background:var(--ok);color:#fff}
+#hint{position:absolute;z-index:2;left:50%;bottom:26px;transform:translateX(-50%);background:#1c2b36;color:#fff;font-size:13px;font-weight:600;padding:6px 14px;border-radius:999px;pointer-events:none;transition:opacity .4s}
+#hint.off{opacity:0}
+.float{position:absolute;z-index:2;background:var(--card);border-radius:16px;box-shadow:var(--shadow)}
+.bubble{top:20px;left:20px;max-width:min(380px,calc(100% - 330px));padding:12px 16px 12px 12px;display:flex;gap:12px;align-items:center}
+.bubble i{width:38px;height:38px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--ok);color:light-dark(#fff,#0f1a22);font-style:normal;font-weight:800;font-size:19px}
+.bubble.amb i{background:var(--amb)}.bubble.bad i{background:var(--bad)}
+.bubble b{font-family:Manrope,sans-serif;font-size:19px;font-weight:800;display:block;line-height:1.2}
+.bubble span{font-size:13.5px;color:var(--mute);display:block;margin-top:2px}
+.pick{top:20px;right:20px;padding:5px;display:flex;align-items:center;gap:4px}
+.pick>span{font-size:12px;font-weight:600;color:var(--mute);padding:0 6px 0 8px}
+.pick button{border:0;background:none;border-radius:11px;min-width:44px;min-height:44px;font-weight:700;font-family:var(--mono);font-size:14px;position:relative}
+.pick button:hover{background:var(--bg)}
+.pick button:disabled{opacity:.35;cursor:default}
+.pick button[aria-pressed=true]{background:var(--blue);color:light-dark(#fff,#0f1a22);opacity:1}
+.pick button.rec::after{content:"";position:absolute;top:5px;right:5px;width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.key{position:absolute;z-index:2;top:82px;right:24px;font-size:12px;font-weight:600;color:var(--ink);display:flex;align-items:center;gap:6px;background:color-mix(in srgb,var(--card) 80%,transparent);padding:3px 10px;border-radius:999px}
+.key i{width:7px;height:7px;border-radius:50%;background:var(--acc)}
+.cta{position:absolute;z-index:2;right:20px;bottom:20px;border:0;background:var(--acc);color:light-dark(#fff,#1d1206);font-weight:700;font-size:15px;padding:0 22px;min-height:52px;border-radius:999px;box-shadow:0 8px 22px color-mix(in srgb,var(--acc) 45%,transparent)}
+.tag{position:absolute;z-index:1;transform:translate(-50%,-50%);font-family:var(--mono);font-size:12px;font-weight:700;padding:3px 8px;border-radius:7px;background:#1c2b36;color:#fff;white-space:nowrap;pointer-events:none}
+.tag.fill{background:var(--acc);color:light-dark(#fff,#1d1206);font-size:13px;padding:4px 10px;box-shadow:0 3px 10px rgb(0 0 0/.25)}
+.tag.x{background:var(--card);color:var(--ink);font-size:14px;box-shadow:var(--shadow)}
+
+@media(max-width:1180px){.bubble span{display:none}.pick>span{display:none}}
+@media(max-width:900px){
+ html,body{height:auto}
+ body{display:flex;flex-direction:column-reverse;overflow:visible;font-size:16px}
+ .stage{position:sticky;top:0;z-index:3;height:clamp(270px,36vh,340px);box-shadow:0 6px 18px rgb(16 40 60/.16)}
+ #scene{top:66px;height:calc(100% - 122px)}
+ .side{overflow:visible;border-right:0;padding:18px 16px 32px}
+ .bubble{top:auto;bottom:10px;left:10px;max-width:calc(100% - 20px);padding:6px 14px 6px 6px;border-radius:999px;gap:8px}
+ .bubble i{width:30px;height:30px;font-size:15px}
+ .bubble b{font-size:15.5px}
+ .pick{top:10px;right:10px;left:10px;justify-content:space-between}
+ .pick button{flex:1}
+ .key,.cta,.tag.dim,#hint{display:none}
+ .views{left:auto;right:10px;bottom:10px}
+ .views button{min-width:48px}
+ .bubble{max-width:calc(100% - 140px)}
+ .nav{position:fixed;left:0;right:0;bottom:0;margin:0;padding:10px 16px;z-index:4;box-shadow:0 -6px 18px rgb(16 40 60/.12)}
+ .side{padding-bottom:96px!important}
+ h1{font-size:22px}
+ .lede{display:none}
+}
+</style>
+</head>
+<body>
+
+<aside class="side" aria-label="Your project">
+<div class="brand"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 8h18l-2 10H5z"/><path d="M2 8h20M9 8v10M15 8v10"/></svg></i>Free size helper</div>
+<h1>What size dumpster do I need?</h1>
+<p class="mono" id="sub"></p>
+<p class="lede">Five quick steps, no phone call. Watch the dumpster change as you go.</p>
+<div class="talk" id="talkBox" hidden><button type="button" id="talk">🎙 Talk it through instead</button><p id="talkCap" aria-live="polite">Tell our AI helper about your project out loud. The call is transcribed.</p></div>
+<ol class="steps" id="steps"></ol>
+
+<section class="step" data-step="1">
+<h2 class="q">What's the project?</h2>
+<p class="qs">Pick a project, describe it, or list what you're throwing out.</p>
+<div class="tabs" role="tablist">
+<button role="tab" id="tab-pick" aria-selected="true">Pick a project</button>
+<button role="tab" id="tab-ask" aria-selected="false">Describe it</button>
+<button role="tab" id="tab-items" aria-selected="false">List items</button>
+</div>
+<div id="pane-pick">
+<div class="projects" id="projects"></div>
+<h2 class="sec" id="detailsHead">Details</h2>
+<div class="fields" id="fields"></div>
+</div>
+<div id="pane-ask" hidden>
+<label class="sec" for="desc" style="display:block;margin-top:14px">Tell us about your project</label>
+<textarea id="desc" placeholder="e.g. Tearing out a 12x14 kitchen, cabinets and laminate counters, plus about 200 sq ft of tile floor"></textarea>
+<div class="photo"><input type="file" id="photo" accept="image/*" hidden><button type="button" class="addp" id="addPhoto">📷 Add a photo of the debris</button><div class="chip" id="photoChip" hidden><img id="photoImg" alt="Your debris photo"><span>Photo added</span><button type="button" id="photoX" aria-label="Remove photo">×</button></div></div>
+<button class="go" id="ask">Estimate my dumpster</button>
+<div class="err" id="askErr" role="alert"></div>
+<div class="ex" id="examples"></div>
+<p class="hint" id="askHint">Mention the rooms, square footage, and materials (drywall, shingles, concrete) for the best estimate.</p>
+</div>
+<div id="pane-items" hidden>
+<p class="hint" style="margin-top:14px;font-size:14px">Add what you're throwing out. Each piece is drawn inside the dumpster at its real size.</p>
+<div class="itadd"><input id="itText" type="text" maxlength="300" placeholder="e.g. 3 lawn chairs, a 70 inch TV" aria-label="Add items" enterkeyhint="done"><button type="button" id="itAdd">Add</button></div>
+<p class="hint" id="itHint">Know the brand or where you bought it? Say so, like "IKEA Kivik couch". Not sure of the size? We fill in a typical one and you can change it.</p>
+<div class="err" id="itErr" role="alert"></div>
+<div class="quick" id="quick"></div>
+<ul class="mine" id="mine"></ul>
+<div class="tot" id="itTot" aria-live="polite"></div>
+</div>
+</section>
+
+<section class="step" data-step="2" hidden>
+<h2 class="q">Here's your size</h2>
+<p class="qs">Tap another size to compare, or nudge the amount.</p>
+<div class="est" aria-live="polite">
+<div class="est-top"><h2 id="size">20 yard</h2><span class="badge" id="badge"></span></div>
+<div class="meter" id="meter"><i></i></div>
+<div class="meter-l"><span id="src">Estimate</span><b id="fill">–</b></div>
+<div class="stats">
+<div class="stat"><span>Debris</span><div><b id="vol">–</b><em>yd³</em></div></div>
+<div class="stat"><span>Weight</span><div><b id="wt">–</b><em>tons</em></div></div>
+<div class="stat"><span id="roomL">Room left</span><div><b id="room">–</b><em>yd³</em></div></div>
+</div>
+<label class="adj"><div><span>Looks like more or less? Adjust it</span><b id="adjV">as estimated</b></div><input type="range" id="adj" min="50" max="200" step="5" value="100" aria-label="Adjust debris amount"></label>
+<div class="holds" id="holds"></div>
+<div class="note" id="note"></div>
+<ul class="items" id="items"></ul>
+</div>
+<h2 class="sec">Size guide</h2>
+<div class="guide" id="guide"></div>
+<h2 class="sec">Good to know</h2>
+<details><summary>Heavy debris needs a smaller bin</summary><p>Concrete, dirt, brick and tile hit the weight limit long before the dumpster looks full. Haulers usually require a 10 yard bin for these, and some limit how high you can fill it.</p></details>
+<details><summary>When in doubt, size up</summary><p>Going one size bigger usually costs less than a second haul or an overfill fee. Load flat, heavy items first and break down furniture to save space.</p></details>
+</section>
+
+<section class="step" data-step="3" hidden>
+<h2 class="q">Where will it sit?</h2>
+<p class="qs">Set your driveway's rough size: tap a common one, type it, or drag it in the drawing. Everything is to scale.</p>
+<div class="fields">
+<div class="field"><label>Spot</label><div class="seg" id="spot"><button type="button" data-v="drive" aria-pressed="true">Driveway</button><button type="button" data-v="street" aria-pressed="false">Street</button><button type="button" data-v="yard" aria-pressed="false">Yard or lot</button></div></div>
+<div class="pair" id="driveF">
+<div class="field"><label for="dw">Driveway width, ft</label><div class="num"><button type="button" data-d="dw" data-step="-1" aria-label="Narrower">−</button><input type="number" id="dw" min="6" max="40" inputmode="numeric" value="10"><button type="button" data-d="dw" data-step="1" aria-label="Wider">+</button></div></div>
+<div class="field"><label for="dl">Length, ft</label><div class="num"><button type="button" data-d="dl" data-step="-5" aria-label="Shorter">−</button><input type="number" id="dl" min="10" max="120" inputmode="numeric" value="40"><button type="button" data-d="dl" data-step="5" aria-label="Longer">+</button></div></div>
+</div>
+<div id="drvPre"><div class="quick"><button type="button" data-w="10" data-l="20">One car, short · 10 × 20</button><button type="button" data-w="10" data-l="40">One car, long · 10 × 40</button><button type="button" data-w="20" data-l="20">Two car, short · 20 × 20</button><button type="button" data-w="20" data-l="40">Two car, long · 20 × 40</button></div><p class="hint">Or drag the two orange dots in the drawing to stretch the driveway. A car is about 15 ft long and 6 ft wide.</p></div>
+<div class="field" id="areaF" hidden><label for="area">Where is it?</label><select id="area"><option value="">Choose your area</option><option value="alex">City of Alexandria</option><option value="arl">Arlington County</option><option value="ffx">Fairfax County</option><option value="lou">Loudoun County</option><option value="pw">Prince William County</option><option value="other">Somewhere else</option></select></div>
+</div>
+<h3 class="sub">Anything around the spot?</h3>
+<p class="qs" style="margin-top:-6px">Tap what applies. Each one changes where the dumpster should go.</p>
+<div class="have" id="near"></div>
+<ul class="checks" id="fit" aria-live="polite"></ul>
+<div class="field" style="margin-top:14px"><label for="placeNote">Tell the driver exactly where</label><textarea id="placeNote" style="min-height:76px" placeholder="e.g. Left side of the driveway, doors facing the garage"></textarea></div>
+</section>
+
+<section class="step" data-step="4" hidden>
+<h2 class="q">Anything on this list?</h2>
+<p class="qs">Tap what you have. Skip it if none apply.</p>
+<div class="have" id="have"></div>
+<ul class="checks" id="haveNotes" aria-live="polite"></ul>
+</section>
+
+<section class="step" data-step="5" hidden>
+<h2 class="q">Book your dumpster</h2>
+<p class="qs">The same details a hauler asks for on the phone.</p>
+<div class="fields">
+<div class="field"><label for="addr">Delivery address</label><input type="text" id="addr" autocomplete="street-address" placeholder="Street, city and ZIP"></div>
+<div class="field"><label for="when">Delivery day</label><input type="date" id="when"><p class="tip">Deliveries usually arrive between early morning and evening. You don't need to be home if the spot is clear.</p></div>
+<div class="field"><label>Keep it for</label><div class="seg" id="keep"><button type="button" data-v="7" aria-pressed="false">7 days</button><button type="button" data-v="10" aria-pressed="true">10 days</button><button type="button" data-v="14" aria-pressed="false">14 days</button></div></div>
+<div class="field"><label for="deadline">Any deadline we should know about? (optional)</label><select id="deadline"><option value="">No deadline</option><option>Contractor starts that day</option><option>Moving or closing date</option><option>Event at the property</option><option>HOA or city time limit</option></select></div>
+<div class="field"><label>This is for a</label><div class="seg" id="who"><button type="button" data-v="Homeowner" aria-pressed="true">Homeowner</button><button type="button" data-v="Contractor" aria-pressed="false">Contractor</button></div></div>
+</div>
+<h3 class="sub">Who should the driver contact?</h3>
+<div class="fields">
+<div class="pair"><div class="field"><label for="fn">First name</label><input type="text" id="fn" autocomplete="given-name"></div><div class="field"><label for="ln">Last name</label><input type="text" id="ln" autocomplete="family-name"></div></div>
+<div class="field"><label for="ph">Phone</label><input type="tel" id="ph" autocomplete="tel" inputmode="tel" placeholder="Best number on delivery day"></div>
+<div class="field"><label for="em">Email</label><input type="email" id="em" autocomplete="email" placeholder="For your confirmation"></div>
+</div>
+<h3 class="sub">Order summary</h3>
+<div class="sum" id="sum" style="margin-top:0"></div>
+<div class="price" id="price"></div>
+<details style="margin-top:12px"><summary>What can cost extra</summary><p>Typical US ranges, checked December 2026. Your hauler sets the real figures.</p><ul style="margin:6px 0 0;padding-left:18px;font-size:14px;display:grid;gap:4px">
+<li><b>Extra weight:</b> about $50 to $250 per ton over what's included.</li>
+<li><b>Extra days:</b> about $15 to $50 a day. Pickup is not automatic, so ask for it when you're done.</li>
+<li><b>Loaded above the top:</b> the driver can refuse pickup and charge a trip fee, often $195 to $350.</li>
+<li><b>Blocked delivery or pickup:</b> the same trip fee. Keep cars and gates clear.</li>
+<li><b>Special items:</b> mattresses, appliances and electronics often carry $25 to $200 each.</li>
+<li><b>Street permit:</b> usually $20 to $150 or more, and it's yours to get.</li>
+</ul></details>
+<details><summary>Rules most haulers share</summary><ul style="margin:6px 0 0;padding-left:18px;font-size:14px;display:grid;gap:4px">
+<li>You pay in full by card when you order.</li>
+<li>Returning it early doesn't lower the price.</li>
+<li>Cancelling or moving the date is usually free until the afternoon before delivery.</li>
+<li>Anything a neighbour throws in is billed to you, so cover it or keep an eye on it.</li>
+<li>Don't move the bin once it's set, and keep the load level with the top.</li>
+<li>If you run out of room, a second haul is billed as a new rental.</li>
+</ul></details>
+<label class="ack"><input type="checkbox" id="ack"><span>The spot I chose is clear and reachable, and the driver may set the dumpster in the closest safe place. I understand a blocked spot or a missing street permit can mean a failed-delivery fee from the hauler.</span></label>
+<div class="err" id="bookErr" role="alert"></div>
+<div class="acts">
+<button type="button" class="go" id="copy">Copy my order request</button>
+<button type="button" class="alt" id="ics">Add delivery and pickup to my calendar</button>
+</div>
+<p class="soon">Online booking with a hauler is not connected yet. Your details stay on this device. Copy the request and send it to the hauler you choose.</p>
+</section>
+
+<p class="fine">Estimates use typical debris volumes and weights. Fit, permit and accepted-item guidance is typical, checked December 2026, and your hauler has the final say.</p>
+<div class="nav"><button type="button" id="back" hidden>Back</button><button type="button" class="go" id="next">Next</button></div>
+</aside>
+
+<main class="stage" id="stage" aria-label="Dumpster preview">
+<svg id="scene" viewBox="40 130 720 330" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Dumpster fill level"></svg>
+<canvas id="gl" aria-label="3D view of the dumpster. Drag to rotate."></canvas>
+<div class="float bubble" id="bubble"><i id="bubI">✓</i><div><b id="bubT"></b><span id="why"></span></div></div>
+<div class="float pick" id="pills" role="group" aria-label="Compare sizes"></div>
+<div class="key" id="key"><i></i>Recommended</div>
+<button class="cta" id="cta" type="button">✎ Describe my project</button>
+<div id="tags"></div><div id="tags3"></div>
+<div class="float views" role="group" aria-label="View"><button type="button" id="v3" aria-pressed="true">3D</button><button type="button" id="v2" aria-pressed="false">Side</button></div>
+<div id="hint">Drag to rotate</div>
+</main>
+
+<script>
+{
+const SIZES=[
+ {yd:10,len:12,h:3.5,dims:"12 × 8 × 3.5 ft",loads:4,tons:"1–2",max:2},
+ {yd:15,len:16,h:4,dims:"16 × 8 × 4 ft",loads:6,tons:"2–3",max:3},
+ {yd:20,len:22,h:4,dims:"22 × 8 × 4 ft",loads:8,tons:"2–4",max:4},
+ {yd:30,len:22,h:6,dims:"22 × 8 × 6 ft",loads:12,tons:"3–5",max:5},
+ {yd:40,len:22,h:8,dims:"22 × 8 × 8 ft",loads:16,tons:"4–6",max:6}];
+
+const IC={
+ kitchen:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16"/><circle cx="9" cy="6" r=".6"/><circle cx="15" cy="6" r=".6"/><rect x="8" y="12" width="8" height="5" rx="1"/>',
+ bath:'<path d="M3 12h18v3a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M6 12V6a2 2 0 0 1 4 0M7 19v2M17 19v2"/>',
+ roof:'<path d="M2 12l10-8 10 8"/><path d="M5 10v10h14V10"/><path d="M8 9.500l4-3.200 4 3.200"/>',
+ garage:'<path d="M3 10l9-6 9 6v10H3z"/><path d="M7 20v-7h10v7M7 16.500h10"/>',
+ house:'<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/>',
+ floor:'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M3 15h18M9 3v6M15 9v6M9 15v6"/>',
+ deck:'<path d="M2 9h20M2 13h20M4 5v8M20 5v8M12 5v8M5 13v7M19 13v7M4 5h16"/>',
+ yard:'<path d="M12 3l5 7h-3l4 6H6l4-6H7z"/><path d="M12 16v5"/>',
+ concrete:'<rect x="3" y="6" width="18" height="12" rx="1"/><path d="M3 12h18M9 6v6M15 6v6M12 12v6"/>',
+ move:'<path d="M3 8l9-4 9 4v9l-9 4-9-4z"/><path d="M3 8l9 4 9-4M12 12v9"/>'};
+
+const P=[
+ {k:"kitchen",n:"Kitchen remodel",s:"Kitchen",f:[{id:"scale",t:"seg",l:"Kitchen size",o:["Small","Medium","Large"],v:1}],calc:a=>({v:[7,11,17][a.scale],t:[1.2,1.8,2.6][a.scale]})},
+ {k:"bath",n:"Bathroom remodel",s:"Bathroom",f:[{id:"scale",t:"seg",l:"Bathroom size",o:["Half bath","Full bath","Primary bath"],v:1}],calc:a=>({v:[3,5,8][a.scale],t:[.8,1.3,2][a.scale]})},
+ {k:"roof",n:"Roof tear-off",s:"Roof",f:[{id:"sq",t:"num",l:"Roof area in squares",h:"1 square = 100 sq ft. A 2,000 sq ft roof is 20 squares.",v:25},{id:"layers",t:"seg",l:"Layers of shingles",o:["1 layer","2 layers","3 layers"],v:0}],calc:a=>({v:a.sq*(a.layers+1)*.6,t:a.sq*(a.layers+1)*.125})},
+ {k:"garage",n:"Garage cleanout",s:"Garage",f:[{id:"scale",t:"seg",l:"Garage size",o:["1 car","2 car","3 car"],v:1},{id:"clut",t:"seg",l:"How full is it?",o:["Light","Packed"],v:0}],calc:a=>({v:[5,9,13][a.scale]*(a.clut?1.6:1),t:[.6,1,1.5][a.scale]*(a.clut?1.5:1)})},
+ {k:"house",n:"Home cleanout",s:"Cleanout",f:[{id:"sqft",t:"num",l:"Home size in sq ft",v:1800},{id:"clut",t:"seg",l:"How much stuff?",o:["Light","Average","Heavy"],v:1}],calc:a=>({v:a.sqft/1000*[7,13,22][a.clut],t:a.sqft/1000*[1,1.8,3][a.clut]})},
+ {k:"floor",n:"Flooring removal",s:"Flooring",f:[{id:"sqft",t:"num",l:"Floor area in sq ft",v:500},{id:"mat",t:"seg",l:"Material",o:["Carpet","Wood / laminate","Tile"],v:0}],calc:a=>({v:a.sqft*[.006,.007,.005][a.mat],t:a.sqft*[.0015,.0025,.004][a.mat]})},
+ {k:"deck",n:"Deck removal",s:"Deck",f:[{id:"sqft",t:"num",l:"Deck size in sq ft",h:"A 12 × 20 ft deck is 240 sq ft.",v:300}],calc:a=>({v:a.sqft*.04,t:a.sqft*.006})},
+ {k:"yard",n:"Yard cleanup",s:"Yard",f:[{id:"scale",t:"seg",l:"Job size",o:["Small","Medium","Large"],v:1}],calc:a=>({v:[5,10,18][a.scale],t:[.6,1.2,2.2][a.scale]})},
+ {k:"concrete",n:"Concrete or dirt",s:"Concrete",f:[{id:"sqft",t:"num",l:"Area in sq ft",v:200},{id:"in",t:"num",l:"Thickness in inches",v:4}],calc:a=>{const solid=a.sqft*(a.in/12)/27;return{v:solid*1.4,t:solid*2,heavy:true}}},
+ {k:"move",n:"Moving or decluttering",s:"Moving",f:[{id:"rooms",t:"num",l:"Rooms to clear",v:4}],calc:a=>({v:a.rooms*2.5,t:a.rooms*.35})}];
+
+
+const HUE={kitchen:"#e8772e",bath:"#2b9ed4",roof:"#b5563b",garage:"#5b6f85",house:"#8a5cc2",floor:"#c98a12",deck:"#8a5a2b",yard:"#3f9a4b",concrete:"#6b7785",move:"#159a8c"};
+const $=i=>document.getElementById(i);
+let cur=P[0],vals={},mode="pick",ov=null,last=null,tags=[],adjK=1,photo=null;
+function fresh(){ov=null;adjK=1;$("adj").value=100}
+
+function renderProjects(){
+ $("projects").innerHTML=P.map(p=>`<button type="button" data-k="${p.k}" style="--h:${HUE[p.k]}" aria-pressed="${p===cur}" aria-label="${p.n}"><i><svg viewBox="0 0 24 24" aria-hidden="true">${IC[p.k]}</svg></i>${p.s}</button>`).join("");
+}
+function renderFields(){
+ $("detailsHead").textContent=cur.n;
+ $("fields").innerHTML=cur.f.map(f=>{
+  const v=vals[cur.k+f.id]??f.v;
+  if(f.t=="seg")return `<div class="field"><label>${f.l}</label><div class="seg" data-f="${f.id}">${f.o.map((o,i)=>`<button type="button" data-i="${i}" aria-pressed="${i==v}">${o}</button>`).join("")}</div></div>`;
+  const st=f.v>=500?100:f.v>=100?25:f.v>=20?5:1;
+  return `<div class="field"><label for="f-${cur.k}-${f.id}">${f.l}</label><div class="num"><button type="button" data-step="${-st}" aria-label="Less">−</button><input type="number" min="0" inputmode="decimal" id="f-${cur.k}-${f.id}" data-f="${f.id}" value="${v}"><button type="button" data-step="${st}" aria-label="More">+</button></div>${f.h?`<small>${f.h}</small>`:""}</div>`;
+ }).join("");
+}
+function args(){const a={};cur.f.forEach(f=>{a[f.id]=Number(vals[cur.k+f.id]??f.v)||0});return a}
+
+function pick(v,t,heavy,min){
+ const need=v*1.15;
+ let s=SIZES.find(z=>z.yd>=need)||SIZES[4];
+ let count=1;
+ if(need>40){count=Math.ceil(need/40);s=SIZES[4]}
+ if(min&&count==1&&!heavy&&s.yd<min)s=SIZES.find(z=>z.yd==min)||s;
+ if(heavy){s=SIZES[0];count=Math.max(1,Math.ceil(Math.max(v/10,t/2)))}
+ return{s,count};
+}
+
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const BACK=`<defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--sky1)"/><stop offset="1" stop-color="var(--sky2)"/></linearGradient></defs>
+<rect x="-3000" y="-2700" width="6800" height="2445" fill="var(--sky1)"/><rect x="-3000" y="-260" width="6800" height="592" fill="url(#sky)"/>
+<circle cx="712" cy="118" r="46" fill="var(--sun)" opacity=".25"/><circle cx="712" cy="118" r="30" fill="var(--sun)"/>
+<g fill="var(--cloud)" opacity=".9"><ellipse cx="560" cy="170" rx="46" ry="15"/><ellipse cx="590" cy="158" rx="30" ry="16"/><ellipse cx="528" cy="162" rx="24" ry="12"/><ellipse cx="150" cy="96" rx="52" ry="16"/><ellipse cx="184" cy="84" rx="32" ry="16"/></g>
+<rect x="-3000" y="330" width="6800" height="44" fill="var(--lawn)"/><rect x="-3000" y="362" width="6800" height="12" fill="var(--lawn2)"/>
+<rect x="-3000" y="372" width="6800" height="3000" fill="var(--drive)"/>
+<g stroke="var(--joint)" stroke-width="2" fill="none"><path d="M-3000 373H3800M-3000 432H3800M-3000 520H3800M-3000 660H3800"/><path d="M400 373V3000M250 373L-260 3000M550 373L1060 3000M100 373L-1200 3000M700 373L2000 3000"/></g>
+<g><rect x="610" y="262" width="12" height="70" rx="3" fill="#7a5433"/><circle cx="616" cy="226" r="46" fill="var(--leaf)"/><circle cx="582" cy="250" r="32" fill="var(--leaf2)"/><circle cx="652" cy="248" r="34" fill="var(--leaf2)"/><circle cx="604" cy="206" r="22" fill="var(--leaf2)" opacity=".7"/></g>
+<g><polygon points="60,214 268,128 476,214" fill="var(--roof)"/><polygon points="60,214 268,128 268,140 84,214" fill="#000" opacity=".12"/>
+<rect x="84" y="212" width="368" height="120" fill="var(--wall)"/><rect x="84" y="212" width="368" height="10" fill="var(--wall2)"/>
+<g stroke="var(--wall2)" stroke-width="1.5"><path d="M84 244H452M84 266H452M84 288H452M84 310H452"/></g>
+<rect x="286" y="246" width="146" height="86" rx="3" fill="var(--trim)" stroke="var(--wall2)" stroke-width="3"/><path d="M286 268H432M286 290H432M286 312H432" stroke="var(--wall2)" stroke-width="2"/>
+<rect x="206" y="258" width="44" height="74" rx="2" fill="#e8772e"/><circle cx="242" cy="298" r="3" fill="#fff"/><rect x="214" y="266" width="28" height="20" rx="2" fill="var(--glass)"/>
+<rect x="112" y="250" width="66" height="48" rx="2" fill="var(--glass)" stroke="var(--trim)" stroke-width="5"/><path d="M145 250V298M112 274H178" stroke="var(--trim)" stroke-width="3"/>
+<circle cx="268" cy="182" r="14" fill="var(--glass)" stroke="var(--trim)" stroke-width="4"/>
+<g fill="var(--leaf)"><circle cx="100" cy="326" r="18"/><circle cx="128" cy="330" r="14"/><circle cx="186" cy="330" r="13"/><circle cx="262" cy="330" r="12"/></g><g fill="var(--leaf2)"><circle cx="112" cy="322" r="10"/><circle cx="190" cy="324" r="8"/></g></g>`;
+
+// Oblique view of a roll-off at 20px per foot, with a 5 ft 9 worker for scale.
+function scene(s,fill,count){
+ const k=20,L=s.len*k,H=s.h*k,dx=72,dy=-45,y1=404,y0=y1-H,x0=(800-L-dx-84)/2,xr=x0+L;
+ const over=fill>1,fh=Math.min(1,fill)*H,ys=y1-fh;
+ const quad=(x,y)=>`${x},${y} ${x+L},${y} ${x+L+dx},${y+dy} ${x+dx},${y+dy}`;
+ const mound=`M${x0+3} ${y0}C${x0+L*.1} ${y0-78},${x0+L*.8} ${y0+dy-72},${xr+dx-3} ${y0+dy}L${xr} ${y0}Z`;
+ const r=rng(s.yd*7+3),cols=["#8a5a2b","#e9e3d6","#5d646d","#c9a26a","#6f9d5a","#d9d2c2","#a8743f","#e8772e","#7c8792"];
+ let bits="";const n=Math.round(L/5);
+ for(let i=0;i<n;i++){const x=x0+r()*(L+dx),y=(over?y0-110:ys+dy-6)+r()*(over?112:54),w=10+r()*26,h=5+r()*9;bits+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="1.5" fill="${cols[i%cols.length]}" transform="rotate(${(r()*70-35).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`}
+ const nr=Math.round(s.len/2);let ribs="";
+ for(let i=1;i<nr;i++){const x=x0+i*L/nr;ribs+=`<rect x="${x-5}" y="${y0+12}" width="10" height="${H-22}" fill="#3b8cc4"/><rect x="${x+3}" y="${y0+12}" width="2" height="${H-22}" fill="#17557f"/>`}
+ const px=xr+dx+46,yf=y1-12;
+ const svg=BACK+`<defs><clipPath id="open"><polygon points="${quad(x0,y0)}"/></clipPath><clipPath id="surf"><polygon points="${quad(x0,ys)}"/></clipPath><clipPath id="mnd"><path d="${mound}"/></clipPath></defs>
+ <ellipse cx="${x0+L/2+dx/2}" cy="${y1+2}" rx="${L/2+dx/2+26}" ry="15" fill="#0b1c28" opacity=".2"/>
+ <polygon points="${quad(x0,y0)}" fill="#0f3550"/>
+ <polygon points="${x0},${y0} ${x0+dx},${y0+dy} ${x0+dx},${y0+dy+26} ${x0},${y0+26}" fill="#0b2a40" clip-path="url(#open)"/>
+ <path d="M${x0+dx} ${y0+dy-4}H${xr+dx}" stroke="#123f5e" stroke-width="7" stroke-linecap="round"/>
+ <g clip-path="url(#open)"><g clip-path="url(#surf)"><polygon points="${quad(x0,ys)}" fill="#b98a5e"/>${over?"":bits}</g></g>
+ ${over?`<path d="${mound}" fill="#b98a5e"/><g clip-path="url(#mnd)">${bits}</g>`:""}
+ <polygon points="${xr},${y0} ${xr+dx},${y0+dy} ${xr+dx},${y1+dy} ${xr},${y1}" fill="#17557f"/>
+ <polygon points="${xr+12},${y0+6} ${xr+dx-10},${y0+dy+20} ${xr+dx-10},${y1+dy-8} ${xr+12},${y1-18}" fill="none" stroke="#2374ac" stroke-width="3"/>
+ <path d="M${xr+dx/2} ${y0+dy/2+16}V${y1+dy/2-14}" stroke="#2374ac" stroke-width="3"/>
+ <rect x="${x0}" y="${y0}" width="${L}" height="${H}" fill="#1f6fa8"/>
+ <rect x="${x0}" y="${ys}" width="${L}" height="${fh}" fill="#fff" opacity=".13"/>${ribs}
+ ${fill>0?`<path d="M${x0} ${ys}H${xr}" stroke="#fff" stroke-width="2.5" stroke-dasharray="9 7" opacity=".9"/>`:""}
+ <rect x="${x0-3}" y="${y0-4}" width="${L+6}" height="11" rx="3" fill="#123f5e"/>
+ <path d="M${xr+3} ${y0-4}l${dx} ${dy}" stroke="#123f5e" stroke-width="7" stroke-linecap="round"/>
+ <rect x="${x0-3}" y="${y1-9}" width="${L+6}" height="9" fill="#123f5e"/>
+ <rect x="${x0+4}" y="${y0+16}" width="6" height="${H-34}" rx="2" fill="#123f5e"/><rect x="${x0+1}" y="${y0+H*.3}" width="14" height="6" rx="2" fill="#f7c948"/><rect x="${x0+1}" y="${y0+H*.65}" width="14" height="6" rx="2" fill="#f7c948"/>
+ <circle cx="${x0+22}" cy="${y1+2}" r="9" fill="#1c2b36"/><circle cx="${x0+22}" cy="${y1+2}" r="3.5" fill="#8a97a3"/><circle cx="${xr-26}" cy="${y1+2}" r="9" fill="#1c2b36"/><circle cx="${xr-26}" cy="${y1+2}" r="3.5" fill="#8a97a3"/>
+ <g><polygon points="${x0-66},${y1+10} ${x0-58},${y1-22} ${x0-52},${y1-22} ${x0-44},${y1+10}" fill="#f0762a"/><polygon points="${x0-62.5},${y1-4} ${x0-60.5},${y1-12} ${x0-49.5},${y1-12} ${x0-47.5},${y1-4}" fill="#fff"/><rect x="${x0-72}" y="${y1+8}" width="34" height="6" rx="2" fill="#d9601b"/></g>
+ <g><ellipse cx="${px}" cy="${yf+1}" rx="20" ry="5" fill="#0b1c28" opacity=".2"/>
+ <rect x="${px-10}" y="${yf-54}" width="9" height="54" rx="3" fill="#24425c"/><rect x="${px+1}" y="${yf-54}" width="9" height="54" rx="3" fill="#2b4d6b"/>
+ <rect x="${px-12}" y="${yf-5}" width="12" height="6" rx="2" fill="#3a2a1c"/><rect x="${px+1}" y="${yf-5}" width="12" height="6" rx="2" fill="#3a2a1c"/>
+ <rect x="${px-19}" y="${yf-94}" width="7" height="40" rx="3.5" fill="#e9b98f"/><rect x="${px+12}" y="${yf-94}" width="7" height="40" rx="3.5" fill="#e9b98f"/>
+ <rect x="${px-14}" y="${yf-97}" width="28" height="48" rx="8" fill="#f28a1e"/><path d="M${px-14} ${yf-74}h28M${px-14} ${yf-64}h28" stroke="#ffe36e" stroke-width="3.5"/>
+ <rect x="${px-19}" y="${yf-96}" width="8" height="16" rx="4" fill="#f28a1e"/><rect x="${px+11}" y="${yf-96}" width="8" height="16" rx="4" fill="#f28a1e"/>
+ <circle cx="${px}" cy="${yf-106}" r="9" fill="#e9b98f"/><path d="M${px-10} ${yf-108}a10 10 0 0 1 20 0z" fill="#f7c948"/><rect x="${px-12}" y="${yf-109}" width="24" height="3" rx="1.5" fill="#e0b22f"/></g>
+ <g stroke="#1c2b36" stroke-width="1.5" opacity=".55" fill="none"><path d="M${x0} ${y1+30}H${xr}M${x0} ${y1+24}v12M${xr} ${y1+24}v12" /><path d="M${x0-28} ${y0}V${y1}M${x0-34} ${y0}h12M${x0-34} ${y1}h12"/><path d="M${xr+10} ${y1+14}l${dx} ${dy}" stroke-dasharray="5 4"/></g>`;
+ const t=[{x:x0+L/2,y:Math.max(y0+18,Math.min(y1-18,ys)),t:Math.round(Math.min(fill,1.5)*100)+"% full",c:"fill"},
+  {x:x0+L/2,y:y1+30,t:s.len+" ft long",c:"dim"},{x:x0-28,y:y0+H/2,t:s.h+" ft",c:"dim"},{x:xr+dx/2+22,y:y1+dy/2+26,t:"8 ft wide",c:"dim"}];
+ if(count>1)t.push({x:x0+dx,y:y0+dy-(over?70:26),t:"× "+count+" bins",c:"x"});
+ return{svg,t};
+}
+function place(){
+ if(document.body.classList.contains("v3d"))return;
+ const m=$("scene").getScreenCTM(),r=$("stage").getBoundingClientRect();if(!m)return;
+ $("tags").innerHTML=tags.map(g=>`<span class="tag ${g.c}" style="left:${(m.a*g.x+m.e-r.left).toFixed(1)}px;top:${(m.d*g.y+m.f-r.top).toFixed(1)}px">${g.t}</span>`).join("");
+}
+
+function show(r,src,items){
+ last={r,src,items};
+ const v=Math.max(0,r.v)*adjK,t=Math.max(0,r.t)*adjK;
+ $("adjV").textContent=adjK==1?"as estimated":(adjK>1?"+":"−")+Math.round(Math.abs(adjK-1)*100)+"%";
+ const rec=pick(v,t,r.heavy,r.min),canCmp=!r.heavy&&rec.count==1;
+ if(!canCmp)ov=null;
+ const s=ov?SIZES.find(z=>z.yd==ov):rec.s,count=ov?1:rec.count,isRec=s===rec.s;
+ const cap=s.yd*count,fillPct=v/cap,pct=Math.round(Math.min(fillPct,1.5)*100)+"%";
+ const name=(count>1?count+" × ":"")+s.yd+" yard";
+ const heavyOver=r.heavy?t>2*count:t>s.max*count;
+ const lvl=fillPct>1?"bad":(fillPct>.92||heavyOver)?"amb":"";
+ $("src").textContent=isRec?src:"Comparing sizes";
+ $("size").textContent=name+" dumpster";
+ $("sub").textContent=`${name} · ${s.dims}`;
+ $("badge").textContent=fillPct>1?"Too small":!isRec&&s.yd>rec.s.yd?"More than needed":heavyOver?"Check weight":fillPct>.92?"Tight fit":"Good fit";
+ $("badge").className="badge "+lvl;$("meter").className="meter "+lvl;$("bubble").className="float bubble "+lvl;
+ $("meter").firstElementChild.style.width=Math.min(100,fillPct*100)+"%";
+ $("bubI").textContent=lvl?"!":"✓";
+ $("bubT").textContent=!isRec?(fillPct>1?`A ${s.yd} yard is too small`:s.yd>rec.s.yd?`A ${s.yd} yard is more than you need`:`A ${s.yd} yard is a tight fit`):count>1?`You need ${count} × ${s.yd} yard bins`:`A ${s.yd} yard fits`;
+ $("why").textContent=!isRec?(fillPct>1?"This load would overflow it.":s.yd>rec.s.yd?`A ${rec.s.yd} yard should do it.`:"There is little room for extras."):r.heavy?"Heavy material goes in a smaller bin so it stays under the weight limit.":count>1?"This is more than one 40 yard bin holds, so plan on more than one haul.":`Holds about ${s.loads} pickup truck loads, with room to spare.`;
+ const pk=r.list&&r.list.length?pack(r.list,s):null,sticks=pk&&pk.top>s.h+.1&&fillPct<=1;
+ if(sticks){$("badge").textContent="Sticks out the top";$("badge").className="badge bad";$("meter").className="meter bad";$("bubble").className="float bubble bad";$("bubI").textContent="!";$("bubT").textContent=`Too bulky for a ${s.yd} yard`;$("why").textContent="The pieces would stack above the rim, and haulers won't take a load like that."}
+ else if(pk&&isRec&&count==1&&pick(v,t,false).s.yd<s.yd)$("why").textContent="Bulky pieces don't pack tightly, so this size keeps everything below the rim.";
+ $("adj").closest("label").hidden=!!r.list;
+ const f1=x=>x<10?x.toFixed(1):String(Math.round(x));
+ $("vol").textContent=f1(v);$("wt").textContent=f1(t);$("fill").textContent=pct+" full";
+ $("roomL").textContent=cap>=v?"Room left":"Over by";$("room").textContent=f1(Math.abs(cap-v));
+ const sc=scene(s,fillPct,count);$("scene").innerHTML=sc.svg;tags=sc.t;place();
+ cs={s,count,fillPct,name,pct,v,t,src:isRec?src:r.list?"Item list":cur.n,list:r.list||null,placed:pk?pk.placed:null,ptop:pk?pk.top:0};renderPlan();
+ $("scene").setAttribute("aria-label",`${name} dumpster on a driveway next to a person, about ${pct} full`);
+ $("key").hidden=!canCmp;
+ $("pills").innerHTML="<span>Size</span>"+SIZES.map(z=>`<button type="button" data-yd="${z.yd}" aria-pressed="${z===s}" class="${z===rec.s?"rec":""}" aria-label="${z.yd} yard${z===rec.s?", recommended":""}" ${canCmp||z===s?"":"disabled"}>${z.yd}</button>`).join("");
+ $("guide").innerHTML=SIZES.map(z=>`<button type="button" data-yd="${z.yd}" class="${z===s?"on ":""}${z===rec.s?"rec":""}"><b>${z.yd} yard</b><span>${z.dims}</span><em>${z.tons} t</em></button>`).join("");
+ let note="";
+ if(r.heavy&&t>2*count)note=`At about ${t.toFixed(1)} tons, this is heavier than most 10 yard bins allow. Ask the hauler about a weight allowance or a second haul.`;
+ else if(!r.heavy&&t>s.max*count)note=`Your debris may weigh more than the ${s.tons} tons usually included. Ask about overweight fees before you book.`;
+ else if(r.heavy)note="Most haulers only accept concrete, dirt or brick in a 10 yard bin, and may ask you to fill it only partway.";
+ $("note").textContent=note;
+ $("items").innerHTML="";
+ (items||[]).slice(0,6).forEach(i=>{const li=document.createElement("li");li.textContent=i;$("items").appendChild(li)});
+}
+function update(){fresh();show(cur.calc(args()),cur.n)}
+function compare(e){const b=e.target.closest("button[data-yd]");if(!b||!last||b.disabled)return;const rec=pick(Math.max(0,last.r.v)*adjK,Math.max(0,last.r.t)*adjK,last.r.heavy,last.r.min);if(last.r.heavy||rec.count>1)return;ov=b.classList.contains("rec")?null:Number(b.dataset.yd);show(last.r,last.src,last.items)}
+
+$("projects").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;cur=P.find(p=>p.k==b.dataset.k);renderProjects();renderFields();update()});
+$("fields").addEventListener("click",e=>{
+ const st=e.target.closest("button[data-step]");
+ if(st){const inp=st.parentNode.querySelector("input");inp.value=Math.max(0,(Number(inp.value)||0)+Number(st.dataset.step));vals[cur.k+inp.dataset.f]=inp.value;update();return}
+ const b=e.target.closest(".seg button");if(!b)return;const f=b.parentNode.dataset.f;vals[cur.k+f]=Number(b.dataset.i);renderFields();update()});
+$("fields").addEventListener("input",e=>{const f=e.target.dataset.f;if(!f)return;vals[cur.k+f]=e.target.value;update()});
+$("adj").addEventListener("input",e=>{adjK=e.target.value/100;ov=null;if(last)show(last.r,last.src,last.items)});
+$("pills").addEventListener("click",compare);$("guide").addEventListener("click",compare);
+
+function setTab(t){mode=t;for(const k of["pick","ask","items"]){$("tab-"+k).setAttribute("aria-selected",t==k);$("pane-"+k).hidden=t!=k}$("cta").hidden=t!="pick"||step!=1;if(t=="pick")update();if(t=="items")itemsShow()}
+$("tab-pick").onclick=()=>setTab("pick");$("tab-ask").onclick=()=>setTab("ask");$("tab-items").onclick=()=>setTab("items");
+$("cta").onclick=()=>{go(1);setTab("ask");$("desc").focus()};
+
+const EX=["Gutting a 1950s bathroom, cast iron tub and tile","Clearing out my mom's 3 bedroom house","Tearing off 30 squares of shingles, two layers","Removing a 15x20 concrete patio"];
+$("examples").innerHTML="<span>Or try an example</span>"+EX.map(x=>`<button type="button">${x}</button>`).join("");
+$("examples").addEventListener("click",e=>{const b=e.target.closest("button");if(b){$("desc").value=b.textContent;$("desc").focus()}});
+
+function guess(text){
+ const s=text.toLowerCase(),num=re=>{const m=s.match(re);return m?Number(m[1].replace(/,/g,"")):null};
+ const dim=s.match(/(\d+)\s*(?:x|by|×)\s*(\d+)/);const area=dim?dim[1]*dim[2]:num(/([\d,]+)\s*(?:sq|square f)/);
+ const has=w=>w.some(x=>s.includes(x));
+ if(has(["concrete","patio","slab","dirt","soil","brick","asphalt drive"]))return{p:"concrete",a:{sqft:area||200,in:4}};
+ if(has(["shingle","roof"]))return{p:"roof",a:{sq:num(/(\d+)\s*squares?/)||(area?area/100:25),layers:has(["two layer","2 layer","second layer"])?1:has(["three layer","3 layer"])?2:0}};
+ if(has(["kitchen"]))return{p:"kitchen",a:{scale:area>250?2:area&&area<120?0:1}};
+ if(has(["bath"]))return{p:"bath",a:{scale:has(["primary","master"])?2:has(["half","powder"])?0:1}};
+ if(has(["deck"]))return{p:"deck",a:{sqft:area||300}};
+ if(has(["carpet","floor","tile","hardwood","laminate"]))return{p:"floor",a:{sqft:area||500,mat:has(["tile"])?2:has(["wood","laminate"])?1:0}};
+ if(has(["garage"]))return{p:"garage",a:{scale:has(["3 car","three car"])?2:has(["1 car","one car"])?0:1,clut:has(["packed","full","hoard"])?1:0}};
+ if(has(["house","home","estate","bedroom","hoard"])){const br=num(/(\d+)\s*(?:bed|br)/);return{p:"house",a:{sqft:num(/([\d,]+)\s*sq/)||(br?br*600+400:1800),clut:has(["hoard","packed","lot of"])?2:1}}}
+ if(has(["yard","brush","branch","tree","landscap"]))return{p:"yard",a:{scale:has(["large","whole","acre"])?2:has(["small","few"])?0:1}};
+ return{p:"move",a:{rooms:num(/(\d+)\s*rooms?/)||4}};
+}
+function runGuess(text){
+ const g=guess(text),p=P.find(x=>x.k==g.p);
+ Object.entries(g.a).forEach(([k,v])=>vals[p.k+k]=v);
+ cur=p;renderProjects();renderFields();fresh();
+ show(p.calc(args()),"Quick estimate: "+p.n.toLowerCase());
+}
+
+// On a hosted copy, ask our own endpoint (api/estimate.js). Any failure falls back to the built-in estimate.
+$("addPhoto").onclick=()=>$("photo").click();
+$("photoX").onclick=()=>{photo=null;$("photo").value="";$("photoChip").hidden=true;$("addPhoto").hidden=false};
+$("photo").addEventListener("change",async e=>{
+ const f=e.target.files[0];if(!f)return;$("askErr").textContent="";
+ try{ // shrink in the browser so the upload stays small
+  const bmp=await createImageBitmap(f),k=Math.min(1,1280/Math.max(bmp.width,bmp.height)),c=document.createElement("canvas");
+  c.width=Math.round(bmp.width*k);c.height=Math.round(bmp.height*k);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+  photo=c.toDataURL("image/jpeg",.8);$("photoImg").src=photo;$("photoChip").hidden=false;$("addPhoto").hidden=true;
+ }catch(err){photo=null;$("askErr").textContent="That file could not be read as a photo."}
+});
+async function remote(text){
+ const r=await fetch("/api/estimate",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({description:text.slice(0,600),...(photo?{image:photo}:{})}),signal:AbortSignal.timeout(30000)});
+ if(!r.ok)throw new Error("estimate unavailable");
+ return r.json();
+}
+let ai=null;
+(async()=>{try{ai=await window.claude?.use?.("sample")}catch(e){ai=null}
+ $("askHint").textContent=ai?"Smart estimate: reads your description and lists what's going in the dumpster.":"Mention the rooms, square footage, and materials (drywall, shingles, concrete) for the best estimate.";})();
+
+$("ask").addEventListener("click",async()=>{
+ const text=$("desc").value.trim();$("askErr").textContent="";
+ if(!text&&!photo){$("askErr").textContent="Describe your project or add a photo first.";return}
+ const hosted=location.protocol!="file:";
+ if(photo&&!hosted){if(text)runGuess(text);$("askErr").textContent="Photo estimates only work on the live site."+(text?" This estimate uses your words only.":" Describe the project in words for now.");return}
+ if(!ai&&!hosted){runGuess(text);return}
+ $("ask").disabled=true;$("ask").textContent="Estimating…";
+ try{
+  const r=ai&&!photo?await ai.json(`You estimate roll-off dumpster needs. Project description from a homeowner:\n"""${text}"""\nReturn JSON only: {"cubicYards":number (loose debris volume),"tons":number,"heavy":boolean (true only if mostly concrete, dirt, brick, rock, tile or similar dense material),"items":[up to 6 short strings naming the main debris with rough amounts],"summary":string (one short sentence)}. Use typical industry figures: drywall 0.5 lb/sq ft, asphalt shingles about 0.6 cubic yards and 250 lb per 100 sq ft layer, broken concrete about 2 tons per solid cubic yard and 1.4x volume once broken.`,{modelTier:"default"}):await remote(text);
+  if(typeof r?.cubicYards!="number")throw new Error("bad");
+  fresh();show({v:r.cubicYards,t:r.tons||0,heavy:!!r.heavy},photo?"Photo estimate":"Smart estimate",[r.summary,...(r.items||[])].filter(Boolean).map(String));
+ }catch(e){
+  if(e?.code=="not_granted")ai=null;
+  if(text)runGuess(text);
+  if(photo)$("askErr").textContent="We could not read the photo."+(text?" This estimate uses your words only.":" Describe the project in words instead.");
+ }finally{$("ask").disabled=false;$("ask").textContent="Estimate my dumpster"}
+});
+
+// ---------- list your items: each one is a real-size object stacked in the bin ----------
+// Typical sizes in inches (length, depth, height) and pounds. Shown as "typical" and always editable.
+const CAT=[
+ ["sectional","Sectional sofa",[110,65,34],300,"couch",["sectional"]],
+ ["loveseat","Loveseat",[60,35,34],120,"couch",["loveseat","love seat"]],
+ ["couch","Couch",[84,36,34],180,"couch",["couch","sofa","futon"]],
+ ["recliner","Recliner or armchair",[36,38,40],90,"chair",["recliner","armchair","arm chair","easy chair"]],
+ ["lawnchair","Lawn chair",[24,26,34],8,"chair",["lawn chair","patio chair","folding chair","deck chair","camp chair","adirondack"]],
+ ["officechair","Office chair",[26,26,40],40,"chair",["office chair","desk chair"]],
+ ["chair","Dining chair",[18,20,36],15,"chair",["chair","stool"]],
+ ["boxspring","Box spring",[80,60,9],70,"flat",["box spring","boxspring"]],
+ ["mattress","Mattress",[80,60,11],100,"flat",["mattress"]],
+ ["bedframe","Bed frame",[82,62,14],90,"flat",["bed frame","bedframe","headboard","bed"]],
+ ["crib","Crib, taken apart",[54,30,10],50,"flat",["crib"]],
+ ["nightstand","Nightstand",[24,18,26],40,"box",["nightstand","night stand","end table","side table"]],
+ ["dresser","Dresser",[60,20,34],150,"box",["dresser","chest of drawers","armoire","wardrobe"]],
+ ["bookshelf","Bookshelf",[32,12,72],70,"box",["bookshelf","bookcase","shelf","shelving"]],
+ ["tvstand","TV stand",[58,18,22],80,"box",["tv stand","tv console","entertainment center","media console"]],
+ ["patiotable","Patio table",[48,48,28],50,"table",["patio table","picnic table","outdoor table"]],
+ ["coffeetable","Coffee table",[48,24,18],50,"table",["coffee table"]],
+ ["desk","Desk",[60,30,30],100,"table",["desk","workbench"]],
+ ["table","Dining table",[72,38,30],120,"table",["table"]],
+ ["tv","TV",[48,3,28],40,"tv",["tv","television","flat screen","flatscreen","monitor"]],
+ ["fridge","Fridge",[33,32,69],250,"appl",["fridge","refrigerator","freezer"]],
+ ["washer","Washer",[27,30,39],170,"appl",["washer","washing machine"]],
+ ["dryer","Dryer",[27,30,39],125,"appl",["dryer"]],
+ ["stove","Stove",[30,27,36],170,"appl",["stove","oven","range"]],
+ ["dishwasher","Dishwasher",[24,24,34],80,"appl",["dishwasher"]],
+ ["microwave","Microwave",[22,16,13],35,"appl",["microwave"]],
+ ["heater","Water heater",[22,22,58],130,"appl",["water heater","hot water"]],
+ ["toilet","Toilet",[28,20,30],90,"appl",["toilet"]],
+ ["tub","Bathtub",[60,30,18],150,"appl",["bathtub","bath tub","tub"]],
+ ["vanity","Bathroom vanity",[36,21,34],90,"box",["vanity","sink"]],
+ ["cabinet","Kitchen cabinet",[30,24,34],60,"box",["cabinet","cupboard"]],
+ ["door","Door",[80,32,2],40,"flat",["door"]],
+ ["carpet","Rolled carpet or rug",[144,14,14],100,"roll",["carpet","rug"]],
+ ["bike","Bike",[68,40,10],30,"flat",["bike","bicycle"]],
+ ["grill","Grill",[54,24,46],100,"box",["grill","bbq","barbecue","smoker"]],
+ ["mower","Lawn mower",[36,22,18],70,"box",["mower"]],
+ ["treadmill","Treadmill",[70,34,14],200,"flat",["treadmill","elliptical","exercise bike"]],
+ ["piano","Upright piano",[58,24,48],400,"box",["piano"]],
+ ["hottub","Hot tub",[84,84,36],700,"box",["hot tub","jacuzzi","spa"]],
+ ["pallet","Pallet",[48,40,6],40,"flat",["pallet"]],
+ ["bag","Trash bag",[20,20,19],20,"bag",["trash bag","garbage bag","bag"]],
+ ["mbox","Moving box",[18,18,16],25,"cbox",["moving box","box","tote","bin"]]];
+const QUICK=["couch","mattress","tv","lawnchair","chair","table","dresser","fridge","washer","desk","bag","mbox"];
+const IHUE=["#2b9ed4","#e8772e","#3f9a4b","#8a5cc2","#c98a12","#b5563b","#159a94","#5b6f85","#d4558a","#6b8e23"];
+const KINDS=["couch","chair","table","flat","tv","appl","bag","cbox","roll","box"];
+const WORDS={a:1,an:1,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,dozen:12,couple:2,few:3,pair:2};
+const FILLER=new Set("a an the my our old of and some with from in inch inches in. x by size sized bought at big small large little huge tiny mini compact king queen twin full kids kid xl oversized medium regular normal standard used broken".split(" "));
+let mine=[],iid=0;
+function tvDims(d){return[Math.round(d*.872),3,Math.round(d*.49)]}
+function mk(name,q,d,lb,kind,src){return{id:++iid,name,q:Math.max(1,Math.min(99,Math.round(q)||1)),d:d.map(n=>Math.max(1,Math.min(240,Math.round(n)||1))),lb:Math.max(1,Math.round(lb)||1),kind:KINDS.includes(kind)?kind:"box",col:IHUE[iid%IHUE.length],src}}
+// Built-in reader: "3 lawn chairs, a 70 inch TV and a couch" -> items with typical sizes. extras = words it did not understand.
+function parseItems(text){
+ const out=[];let extras=0;
+ String(text).split(/,|;|\n|\+|\band\b|&/i).map(x=>x.trim()).filter(Boolean).slice(0,12).forEach(raw=>{
+  let t=raw.toLowerCase().replace(/[“”"]/g," inch ").replace(/\s+/g," ").trim(),q=1;
+  const dm=t.match(/(\d+(?:\.\d+)?)\s*(?:x|by|×)\s*(\d+(?:\.\d+)?)\s*(?:x|by|×)\s*(\d+(?:\.\d+)?)/);if(dm)t=t.replace(dm[0]," ");
+  const diag=t.match(/(\d{2,3})\s*-?\s*in(?:ch(?:es)?)?\b/);if(diag)t=t.replace(diag[0]," ");
+  const qm=t.match(/^\s*(\d{1,2})\s*(?:x\s+|×\s*)?(?=\D|$)/);if(qm){q=Number(qm[1]);t=t.slice(qm[0].length)}
+  else{const w=t.trim().split(" ")[0];if(WORDS[w]){q=WORDS[w];t=t.trim().slice(w.length)}}
+  t=" "+t.replace(/[^a-z0-9 ]/g," ").replace(/\s+/g," ").trim()+" ";
+  let best=null,bk="";
+  for(const c of CAT)for(const k of c[5])if(k.length>bk.length&&new RegExp("\\b"+k+"(s|es)?\\b").test(t)){best=c;bk=k}
+  const k=/\b(small|little|tiny|mini|compact|twin|kids?)\b/.test(t)?.8:/\b(large|big|huge|king|xl|oversized)\b/.test(t)?1.25:1;
+  const rest=t.replace(new RegExp("\\b"+bk+"(s|es)?\\b"),bk?" ":"$&").split(" ").filter(w=>w&&!FILLER.has(w)&&!WORDS[w]&&!/^\d+$/.test(w));
+  if(best){
+   let d=best[2].map(n=>n*k),name=best[1],src="Typical size";
+   if(best[0]=="tv"&&diag){d=tvDims(Number(diag[1]));name=diag[1]+" inch TV";src="From the screen size"}
+   else if(k!=1)name=(k<1?"Small ":"Large ")+name.toLowerCase();
+   if(dm){d=[dm[1],dm[2],dm[3]].map(Number);src="Your size"}
+   extras+=rest.length;out.push(mk(name,q,d,best[3]*(best[0]=="tv"&&diag?Number(diag[1])/55:k*k),best[4],src));
+  }else{
+   const name=raw.replace(/^\s*\d+\s*x?\s*/i,"").trim().slice(0,40)||"Item";
+   extras+=2;out.push(mk(name.charAt(0).toUpperCase()+name.slice(1),q,dm?[dm[1],dm[2],dm[3]].map(Number):[36,24,24],40,"box",dm?"Your size":"Our guess: check the size"));
+  }
+ });
+ return{items:out,extras};
+}
+// Stack the pieces in the bin the way a person would: biggest first, each one set down in the lowest free spot,
+// turned if that helps, smaller things on top. Works on a half-foot grid of how high the load is at each point.
+function pack(list,s){
+ const C=.5,nx=Math.floor((s.len-.7)/C),nz=14,hm=new Float32Array(nx*nz),U=[];
+ list.forEach(it=>{
+  const[l,w,h]=it.d.map(n=>n/12),up=["couch","chair","table"].includes(it.kind)&&h<=4.2;let a;
+  if(up)a=[Math.max(l,w),h,Math.min(l,w)];else{const q=[l,w,h].sort((p,q)=>q-p);a=[q[0],q[2],q[1]]}
+  for(let i=0;i<it.q&&U.length<90;i++)U.push({dx:a[0],dy:a[1],dz:a[2],kind:it.kind,col:it.col})});
+ U.sort((a,b)=>b.dx*b.dy*b.dz-a.dx*a.dy*a.dz);
+ let top=0;
+ for(const u of U){let best=null;
+  scan:for(const rot of[false,true]){
+   if(rot&&(u.dx>nz*C+.01||Math.abs(u.dx-u.dz)<.26))continue;
+   const cx=Math.max(1,Math.min(nx,Math.ceil((rot?u.dz:u.dx)/C-.02))),cz=Math.max(1,Math.min(nz,Math.ceil((rot?u.dx:u.dz)/C-.02)));
+   for(let ix=0;ix+cx<=nx;ix++)for(let iz=0;iz+cz<=nz;iz++){
+    let b=0;const lim=best?best.b-.001:Infinity;
+    for(let i=ix;i<ix+cx&&b<lim;i++)for(let j=iz;j<iz+cz;j++){const v=hm[i*nz+j];if(v>b){b=v;if(b>=lim)break}}
+    if(b<lim){best={b,ix,iz,cx,cz,rot};if(b<.001)break scan}}}
+  for(let i=best.ix;i<best.ix+best.cx;i++)for(let j=best.iz;j<best.iz+best.cz;j++)hm[i*nz+j]=best.b+u.dy;
+  u.x=(best.ix+best.cx/2-nx/2)*C;u.z=(best.iz+best.cz/2-nz/2)*C;u.y=best.b+u.dy/2;u.rot=best.rot;top=Math.max(top,best.b+u.dy)}
+ return{placed:U,top};
+}
+function itemsCalc(){
+ let cf=0,lb=0;mine.forEach(i=>{cf+=i.q*i.d[0]*i.d[1]*i.d[2]/1728;lb+=i.q*i.lb});
+ const fitS=mine.length?SIZES.find(z=>pack(mine,z).top<=z.h+.1):null;
+ return{v:cf/27*1.1,t:lb/2000,heavy:false,list:mine.slice(),min:fitS?fitS.yd:mine.length?40:0,cf,lb};
+}
+function itemsShow(){
+ const r=itemsCalc(),n=mine.reduce((a,i)=>a+i.q,0);
+ $("mine").innerHTML=mine.map(i=>`<li style="--h:${i.col}" data-id="${i.id}"><div class="r1"><b>${hx(i.name)}</b><button type="button" data-q="-1" aria-label="One fewer ${hx(i.name)}">−</button><output>${i.q}</output><button type="button" data-q="1" aria-label="One more ${hx(i.name)}">+</button><button type="button" class="x" data-x aria-label="Remove ${hx(i.name)}">×</button></div><div class="r2">${["Length","Depth","Height"].map((l,k)=>`<input type="number" inputmode="numeric" min="1" max="240" value="${i.d[k]}" data-d="${k}" aria-label="${l} of ${hx(i.name)} in inches">`).join("×")}in<em>${hx(i.src)}</em></div></li>`).join("");
+ $("itTot").innerHTML=n?`<b>${n} item${n>1?"s":""} · about ${r.cf<100?r.cf.toFixed(0):Math.round(r.cf/5)*5} cubic feet</b>That is ${(r.cf/27).toFixed(1)} cubic yards and roughly ${Math.round(r.lb/10)*10} lb. See them in the dumpster on the right.`:"";
+ fresh();show(r,n?"Your item list":"Add your first item",mine.slice(0,6).map(i=>(i.q>1?i.q+" × ":"")+i.name+`, ${i.d.join(" × ")} in`));
+}
+async function addItems(text){
+ text=text.trim();$("itErr").textContent="";if(!text)return;
+ let got=parseItems(text);
+ // On a hosted copy, ask our own endpoint (api/items.js) when the words name a brand, model or something we don't know.
+ if(got.extras&&location.protocol!="file:"){
+  $("itAdd").disabled=true;$("itAdd").textContent="Sizing…";
+  try{
+   const r=await fetch("/api/items",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({text:text.slice(0,300)}),signal:AbortSignal.timeout(20000)});
+   const j=r.ok?await r.json():null;
+   if(j&&Array.isArray(j.items)&&j.items.length)got={items:j.items.slice(0,12).map(a=>mk(String(a.name||"Item").slice(0,40),a.quantity,[a.lengthIn,a.widthIn,a.heightIn],a.pounds,a.kind,"AI estimate"))};
+  }catch(e){}
+  $("itAdd").disabled=false;$("itAdd").textContent="Add";
+ }
+ if(!got.items.length){$("itErr").textContent="Type an item, like couch or 3 lawn chairs.";return}
+ got.items.forEach(n=>{const same=mine.find(m=>m.name==n.name&&m.d.join()==n.d.join());if(same)same.q=Math.min(99,same.q+n.q);else mine.push(n)});
+ if(mine.length>30)mine.length=30;
+ $("itText").value="";itemsShow();
+}
+$("quick").innerHTML=QUICK.map(k=>{const c=CAT.find(x=>x[0]==k);return`<button type="button" data-k="${k}">+ ${c[1]}</button>`}).join("");
+$("quick").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const c=CAT.find(x=>x[0]==b.dataset.k);addItems(c[5][0])});
+$("itAdd").onclick=()=>addItems($("itText").value);
+$("itText").addEventListener("keydown",e=>{if(e.key=="Enter"){e.preventDefault();addItems($("itText").value)}});
+$("mine").addEventListener("click",e=>{const li=e.target.closest("li"),b=e.target.closest("button");if(!li||!b)return;const i=mine.find(m=>m.id==li.dataset.id);if(!i)return;
+ if("x" in b.dataset)mine=mine.filter(m=>m!==i);else{i.q+=Number(b.dataset.q);if(i.q<1)mine=mine.filter(m=>m!==i)}itemsShow()});
+$("mine").addEventListener("change",e=>{const li=e.target.closest("li"),k=e.target.dataset.d;if(!li||k==null)return;const i=mine.find(m=>m.id==li.dataset.id);if(!i)return;
+ i.d[k]=Math.max(1,Math.min(240,Math.round(Number(e.target.value))||1));i.src="Your size";itemsShow()});
+
+// ---------- five steps: project, size, spot, items, book ----------
+const STEPS=["Project","Size","Spot","Items","Book"],NEXT=["","Next: check the size","Next: where it goes","Next: what's going in","Next: pick a day",""];
+let step=1,cs=null,spot="drive",dw=10,dl=40,area="",keep=10,who="Homeowner";
+const BAGS={10:"50 to 70",15:"80 to 100",20:"110 to 130",30:"170 to 190",40:"230 to 250"},hx=t=>String(t).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])),val=id=>$(id).value.trim();const have=new Set();
+$("steps").innerHTML=STEPS.map((n,i)=>`<li><button type="button" data-go="${i+1}"><i>${i+1}</i>${n}</button></li>`).join("");
+function go(n){
+ step=Math.max(1,Math.min(5,n));document.body.classList.toggle("s3",step==3);
+ document.querySelectorAll(".step").forEach(el=>el.hidden=Number(el.dataset.step)!=step);
+ document.querySelectorAll("#steps button").forEach(b=>{const k=Number(b.dataset.go);b.setAttribute("aria-current",k==step?"step":"false");b.classList.toggle("done",k<step)});
+ $("back").hidden=step==1;$("next").hidden=step==5;$("next").textContent=NEXT[step];
+ $("cta").hidden=step!=1||mode!="pick";
+ if(matchMedia("(max-width:900px)").matches)scrollTo(0,0);else document.querySelector(".side").scrollTo(0,0);
+ renderPlan();
+}
+$("steps").addEventListener("click",e=>{const b=e.target.closest("button");if(b)go(Number(b.dataset.go))});
+$("back").onclick=()=>go(step-1);$("next").onclick=()=>go(step+1);
+
+const AREAS={alex:"City of Alexandria: a right-of-way permit is required for a dumpster on the street.",arl:"Arlington County: the county issues a container permit for dumpsters on the street.",ffx:"Fairfax County: most streets are state-maintained, so ask the county and VDOT what is needed.",lou:"Loudoun County: ask the county or your town office what is needed.",pw:"Prince William County: ask the county what is needed.",other:"Ask your city or county public works office what is needed."};
+const NEAR=[["wires","Overhead wires or tree branches","warn","Wires or branches overhead: the truck tilts the bin up 25 to 30 ft to unload it, so pick a spot with open sky above."],
+["slope","Sloped driveway","warn","Sloped driveway: bins can roll or slide. Use the flattest part, and tell the hauler. A steep slope may mean street placement."],
+["garage","I need to get cars in or out","info","Keeping the garage usable: put the bin to one side, or on the street, so a car lane of about 9 ft stays open."],
+["surface","Pavers, new asphalt or decorative concrete","warn","Delicate surface: a loaded bin weighs several tons. Lay plywood under the rails and wheels, or choose another spot."],
+["low","Low roof edge, carport or basketball hoop","warn","Low overhang nearby: keep the bin and the truck's path well clear of it."],
+["gate","Gate or narrow entrance","warn","Gate or narrow entrance: the truck is about 8.5 ft wide plus mirrors and needs around 10 to 12 ft to pass. Measure the opening."],
+["shared","Shared driveway or neighbour access","info","Shared access: get your neighbour's OK first, and don't block their side."],
+["hoa","HOA or condo rules","info","HOA or condo: many limit where a dumpster can sit and for how long. Check before you book."],
+["doors","I want to walk debris in through the door","info","Walk-in loading: the rear door swings open wide, so leave about the bin's own width of clear space behind it."]];
+const near=new Set();
+function fit(){
+ const L=cs?cs.s.len:22,lines=[];let ok=true;
+ if(spot=="drive"){
+  if(dw>=11)lines.push(["ok",`Wide enough. The bin is 8 ft wide and your driveway is ${dw} ft.`]);
+  else if(dw>=8.5)lines.push(["warn",`Tight. The bin is 8 ft wide and haulers like 11 ft to work with. Yours is ${dw} ft.`]);
+  else{ok=false;lines.push(["bad","Too narrow. The bin is 8 ft wide."])}
+  if(dl>=L+2)lines.push(["ok",`Long enough. The bin is ${L} ft long, with ${dl-L} ft left over.`]);
+  else{ok=false;lines.push(["bad",`Too short for a ${L} ft bin. Try the street, or ask the hauler about a shorter bin.`])}
+  lines.push(["info","The truck needs about 60 ft in a straight line to set it down, counting the street, and 25 to 30 ft clear overhead, so watch for wires and branches."]);
+  lines.push(["info","Move cars out of the way before delivery. If the truck has to cross a neighbour's property, ask them first."]);
+  lines.push(["info","Lay plywood under the rails to protect the surface."]);
+ }else if(spot=="street"){
+  lines.push(["warn","A dumpster on the street usually needs a permit before delivery."]);
+  if(AREAS[area])lines.push(["info",AREAS[area]]);
+  lines.push(["info","Keep it clear of hydrants, crosswalks and neighbours' driveways."]);
+ }else lines.push(["warn","Soft ground can rut, and the truck can get stuck. Most haulers want pavement, so ask first."]);
+ NEAR.forEach(x=>{if(near.has(x[0]))lines.push([x[2],x[3]])});
+ return{ok,lines};
+}
+const ITEMS=[["mat","Mattress or box spring","Mattresses: often taken for an extra fee per piece."],["fridge","Fridge, freezer or AC unit","Fridges and AC units: the refrigerant must be removed first, and many haulers will not take them."],["tires","Tires","Tires: not allowed. Tire shops take them for a small fee."],["paint","Paint, stain or chemicals","Paint and chemicals: not allowed while liquid. Dried latex paint is fine. Take the rest to a household hazardous waste site."],["ewaste","TVs, computers or batteries","Electronics and batteries: often not allowed. Use an e-waste drop-off."],["propane","Propane tanks","Propane tanks: not allowed."],["heavy","Concrete, brick or dirt","Concrete, brick and dirt: heavy. They go in their own 10 yard bin, one material at a time, not filled to the top. A truck can't haul more than about 10 tons."],["yard","Yard waste","Yard waste: often has to be kept separate from construction debris."],["heater","Water heater","Water heaters: usually not allowed. A scrap metal yard will take one."],["stump","Stumps or treated lumber","Stumps and treated lumber: allowed in some areas and banned in others, so ask first."]];
+const PRICE={10:[425,480],15:[450,450],20:[500,599],30:[600,699]};
+const day=d=>d.toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"});
+const iso=d=>d.getFullYear()+String(d.getMonth()+1).padStart(2,"0")+String(d.getDate()).padStart(2,"0");
+function dates(){const p=$("when").value.split("-").map(Number);if(p.length!=3||!p[0])return null;const a=new Date(p[0],p[1]-1,p[2]),b=new Date(p[0],p[1]-1,p[2]+keep);return{a,b}}
+const SPOT={drive:"Driveway",street:"Street",yard:"Yard or lot"};
+function order(){
+ const d=dates(),f=fit(),flag=ITEMS.filter(x=>have.has(x[0])).map(x=>x[1]);
+ return [["Size",cs.name+" ("+cs.s.dims+")"],["Project",cs.src],...(cs.list&&cs.list.length?[["Items",cs.list.map(i=>(i.q>1?i.q+" × ":"")+i.name).join("; ")]]:[]),["Load",`about ${cs.v<10?cs.v.toFixed(1):Math.round(cs.v)} cubic yards, ${cs.t<10?cs.t.toFixed(1):Math.round(cs.t)} tons`],["Spot",SPOT[spot]+(spot=="drive"?`, ${dw} × ${dl} ft`+(f.ok?"":" (does not fit)"):"")],["Around the spot",NEAR.filter(x=>near.has(x[0])).map(x=>x[1]).join("; ")||"Nothing flagged"],["Placement note",val("placeNote")||"None"],["Deliver to",val("addr")||"Not entered"],["Delivery",d?day(d.a):"Not picked"],["Pickup",d?day(d.b)+` (${keep} days)`:"Not picked"],["Deadline",val("deadline")||"None"],["Customer",who+((val("fn")||val("ln"))?": "+(val("fn")+" "+val("ln")).trim():"")],["Contact",[val("ph"),val("em")].filter(Boolean).join(", ")||"Not entered"],["Ask the hauler about",flag.length?flag.join("; "):"Nothing flagged"]];
+}
+function renderPlan(){
+ if(!cs)return;
+ const f=fit();
+ $("fit").innerHTML=f.lines.map(l=>`<li class="${l[0]}">${l[1]}</li>`).join("");
+ $("driveF").hidden=$("drvPre").hidden=spot!="drive";$("areaF").hidden=spot!="street";
+ $("haveNotes").innerHTML=have.size?ITEMS.filter(x=>have.has(x[0])).map(x=>`<li class="warn">${x[2]}</li>`).join(""):`<li class="ok">Nothing flagged. Ordinary household and construction debris is normally accepted.</li>`;
+ $("sum").innerHTML=order().map(r=>`<div><span>${r[0]}</span><b>${hx(r[1])}</b></div>`).join("");
+ $("holds").innerHTML=`<b>A ${cs.s.yd} yard holds about ${BAGS[cs.s.yd]} trash bags, or ${cs.s.loads} pickup loads.</b>A rental normally includes:<ul><li>${cs.s.tons} tons of debris (extra weight is billed per ton)</li><li>7 to 10 days on site</li><li>Delivery and pickup</li><li>Disposal at the landfill</li></ul>`;
+ const p=cs.count==1&&PRICE[cs.s.yd];
+ $("price").innerHTML=p?`<b>${p[0]==p[1]?"About $"+p[0]:"$"+p[0]+" to $"+p[1]}</b>Sample price for a ${cs.s.yd} yard in Northern Virginia, from prices local haulers published in December 2026. It is not a quote.`:`<b>Ask for a quote</b>We have no sample price for this order.`;
+ window.__s3={yd:cs.s.yd,len:cs.s.len,h:cs.s.h,fill:cs.fillPct,spot,dw,dl,ok:f.ok,fillText:cs.pct+" full",dims:cs.s.dims,dark:false,items:cs.placed,ptop:cs.ptop,step};
+ if(window.scene3d)window.scene3d.update(window.__s3);
+}
+$("spot").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;spot=b.dataset.v;$("spot").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderPlan()});
+document.querySelector('[data-step="3"]').addEventListener("click",e=>{const b=e.target.closest("button[data-d]");if(!b)return;const inp=$(b.dataset.d);inp.value=Math.max(Number(inp.min),Math.min(Number(inp.max),(Number(inp.value)||0)+Number(b.dataset.step)));dw=Number($("dw").value);dl=Number($("dl").value);renderPlan()});
+for(const k of["dw","dl"])$(k).addEventListener("input",()=>{dw=Number($("dw").value)||0;dl=Number($("dl").value)||0;renderPlan()});
+function setDrive(w,l){dw=Math.max(6,Math.min(40,Math.round(w)));dl=Math.max(10,Math.min(120,Math.round(l)));$("dw").value=dw;$("dl").value=dl;renderPlan()}
+window.setDrive=setDrive; // the 3D drawing calls this while a handle is dragged
+$("drvPre").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setDrive(Number(b.dataset.w),Number(b.dataset.l))});
+$("area").addEventListener("change",e=>{area=e.target.value;renderPlan()});
+$("near").innerHTML=NEAR.map(x=>`<button type="button" data-k="${x[0]}" aria-pressed="false">${x[1]}</button>`).join("");
+$("near").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;near.has(k)?near.delete(k):near.add(k);b.setAttribute("aria-pressed",near.has(k));renderPlan()});
+$("have").innerHTML=ITEMS.map(x=>`<button type="button" data-k="${x[0]}" aria-pressed="false">${x[1]}</button>`).join("");
+$("have").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const k=b.dataset.k;have.has(k)?have.delete(k):have.add(k);b.setAttribute("aria-pressed",have.has(k));renderPlan()});
+{const t=new Date(),f=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+ $("when").min=f(new Date(t.getFullYear(),t.getMonth(),t.getDate()+1));$("when").value=f(new Date(t.getFullYear(),t.getMonth(),t.getDate()+3))}
+$("when").addEventListener("input",renderPlan);
+for(const k of["addr","fn","ln","ph","em","placeNote","deadline"])$(k).addEventListener("input",renderPlan);
+$("who").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;who=b.dataset.v;$("who").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderPlan()});
+$("keep").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;keep=Number(b.dataset.v);$("keep").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));renderPlan()});
+function flash(el,msg){const o=el.textContent;el.textContent=msg;setTimeout(()=>el.textContent=o,1800)}
+$("copy").onclick=async()=>{
+ const miss=[!val("addr")&&"the delivery address",!val("fn")&&"your first name",!(val("ph")||val("em"))&&"a phone number or email",!dates()&&"a delivery day",!$("ack").checked&&"the tick box about the spot"].filter(Boolean);
+ $("bookErr").textContent=miss.length?"Still needed: "+miss.join(", ")+".":"";if(miss.length)return;
+ const text="Dumpster order details\n"+order().map(r=>r[0]+": "+r[1]).join("\n");
+ try{await navigator.clipboard.writeText(text);flash($("copy"),"Copied")}
+ catch(e){const ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy")}catch(_){}ta.remove();flash($("copy"),ok?"Copied":"Could not copy")}
+};
+$("ics").onclick=()=>{
+ const d=dates();if(!d){flash($("ics"),"Pick a delivery day first");return}
+ const stamp=new Date().toISOString().replace(/[-:]|\.\d+/g,""),next=x=>new Date(x.getFullYear(),x.getMonth(),x.getDate()+1);
+ const ev=(x,title,desc,i)=>["BEGIN:VEVENT","UID:"+stamp+"-"+i+"@dumpster-size-helper","DTSTAMP:"+stamp,"DTSTART;VALUE=DATE:"+iso(x),"DTEND;VALUE=DATE:"+iso(next(x)),"SUMMARY:"+title,"DESCRIPTION:"+desc,"BEGIN:VALARM","TRIGGER:-PT12H","ACTION:DISPLAY","DESCRIPTION:"+title,"END:VALARM","END:VEVENT"].join("\r\n");
+ const cal=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//Dumpster size helper//EN",ev(d.a,"Dumpster delivery ("+cs.name+")","Clear the "+SPOT[spot].toLowerCase()+" and lay plywood down before the truck arrives.",1),ev(d.b,"Dumpster pickup ("+cs.name+")","Keep the load level with the top and leave the truck a clear path.",2),"END:VCALENDAR"].join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([cal],{type:"text/calendar"}));a.download="dumpster-dates.ics";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);flash($("ics"),"Calendar file saved");
+};
+// ---------- voice consultation (needs voice/server.mjs; hidden everywhere else) ----------
+let call=null;
+const cap=h=>$("talkCap").innerHTML=h,esc=t=>String(t).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+function said(){return cs?`I recommend ${/^\d+ ×/.test(cs.name)?"":"a "}${cs.name} dumpster. Your load would fill it about ${cs.pct}.`+(last&&last.r.heavy?" Heavy material like concrete has to go in a 10 yard bin.":""):""}
+function endCall(msg){const c=call;call=null;if(c){c.audio.forEach(a=>a.remove());c.room.disconnect()}$("talk").classList.remove("on");$("talk").disabled=false;$("talk").textContent="🎙 Talk it through instead";cap(msg||"Call ended. Your estimate is on screen.")}
+async function startCall(){
+ $("talk").disabled=true;cap("Connecting…");
+ try{
+  if(!window.LivekitClient)await new Promise((ok,no)=>{const sc=document.createElement("script");sc.src="/room-client.js";sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)});
+  const r=await fetch("/voice/session",{method:"POST"}),j=await r.json();if(!r.ok)throw new Error(j.error||"Voice could not start.");
+  const {Room,RoomEvent,DataPacket_Kind}=LivekitClient,room=new Room(),c=call={room,audio:[]};
+  room.on(RoomEvent.TrackSubscribed,t=>{if(t.kind=="audio"){const a=t.attach();c.audio.push(a);document.body.appendChild(a)}});
+  room.on(RoomEvent.Disconnected,()=>{if(call===c)endCall()});
+  room.on(RoomEvent.DataReceived,(payload,_p,_k,topic)=>{
+   if(topic!="agent")return;let m;try{m=JSON.parse(new TextDecoder().decode(payload))}catch(e){return}
+   if(m.type=="caption")cap(`<b>${m.who=="you"?"You":"Helper"}:</b> ${esc(m.text)}`);
+   else if(m.type=="describe"||m.type=="estimate"){
+    if(m.type=="describe")runGuess(String(m.text));
+    else{fresh();show({v:Number(m.cubicYards)||0,t:Number(m.tons)||0,heavy:!!m.heavy},"Voice estimate",[String(m.summary||"")].filter(Boolean))}
+    go(2);
+    room.localParticipant.publishData(new TextEncoder().encode(JSON.stringify({id:m.id,text:said()})),DataPacket_Kind.RELIABLE,{topic:"page"});
+   }
+  });
+  await room.connect(j.wsUrl,j.token,{fallbackUrls:j.fallbackUrls});
+  await room.startAudio();await room.localParticipant.setMicrophoneEnabled(true);
+  $("talk").classList.add("on");$("talk").textContent="End call";$("talk").disabled=false;cap("Connected. Say what your project is.");
+  setTimeout(()=>{if(call===c)endCall("Time is up. Your estimate is on screen.")},(j.maxMinutes||5)*60000);
+ }catch(e){endCall(e&&e.name=="NotAllowedError"?"We need your microphone for this. Allow it and try again.":esc(e.message||"Voice could not start."))}
+}
+$("talk").onclick=()=>call?endCall():startCall();
+if(location.protocol!="file:")fetch("/voice/status").then(r=>r.ok?r.json():0).then(j=>{if(j&&j.available)$("talkBox").hidden=false}).catch(()=>{});
+
+// ---------- 3D / side view ----------
+function setView(v){document.body.classList.toggle("v3d",v=="3d");$("v3").setAttribute("aria-pressed",v=="3d");$("v2").setAttribute("aria-pressed",v!="3d");if(v=="3d")window.scene3d&&window.scene3d.resize();else place()}
+$("v3").onclick=()=>setView("3d");$("v2").onclick=()=>setView("2d");
+addEventListener("scene3d-ready",()=>{document.body.classList.add("has3d");setView("3d")});
+if(window.scene3d)dispatchEvent(new Event("scene3d-ready"));
+
+if("ResizeObserver" in window)new ResizeObserver(place).observe($("stage"));
+addEventListener("resize",place);
+renderProjects();renderFields();update();go(1);
+}
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="module">
+// Rotatable 3D scene, in feet. If it cannot load or WebGL is missing, the side drawing stays.
+try{
+const THREE=await import("three"),{OrbitControls}=await import("three/addons/controls/OrbitControls.js");
+const stage=document.getElementById("stage"),canvas=document.getElementById("gl"),tagBox=document.getElementById("tags3"),hint=document.getElementById("hint");
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio||1,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,1,900);
+const hemi=new THREE.HemisphereLight(0xffffff,0x9fcf7e,1.6),sun=new THREE.DirectionalLight(0xffffff,2.2);
+sun.position.set(45,70,60);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,near:1,far:260});sun.shadow.bias=-.0005;
+scene.add(hemi,sun);
+const M=c=>new THREE.MeshLambertMaterial({color:c});
+const box=(w,h,d,c,x,y,z,p=scene)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),typeof c=="number"?M(c):c);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;p.add(m);return m};
+const ball=(r,c,x,y,z,p=scene)=>{const m=new THREE.Mesh(new THREE.SphereGeometry(r,20,14),typeof c=="number"?M(c):c);m.position.set(x,y,z);m.castShadow=true;p.add(m);return m};
+const flat=(w,d,c,x,y,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),M(c));m.rotation.x=-Math.PI/2;m.position.set(x,y,z);m.receiveShadow=true;scene.add(m);return m};
+// A plain studio floor with one measured pad. No scenery: only the driveway, the bin and a person for scale.
+const lawn=flat(900,900,0xf1f7fc,0,0,0);
+const drive=flat(1,1,0xdde4ea,0,.05,0);
+let marks=null;
+function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const BLUE=M(0x2484cf),RIB=M(0x4da3e6),DARK=M(0x175a94),DEB=M(0xb98a5e),COLS=[0x8a5a2b,0xe9e3d6,0x5d646d,0xc9a26a,0x6f9d5a,0xd9d2c2,0xa8743f,0xe8772e,0x7c8792].map(M);
+const GLASS=new THREE.MeshLambertMaterial({color:0x2484cf,transparent:true,opacity:.26,depthWrite:false});
+const MC={},TVB=M(0x1c2b36),TVS=M(0x4a657c),BAG=M(0x2f3b45),WHT=M(0xf2f5f7),CARD=M(0xc9a26a);
+let bin=null,top=0;
+function build(st){
+ if(bin){scene.remove(bin);bin.traverse(o=>o.geometry&&o.geometry.dispose())}
+ bin=new THREE.Group();const L=st.len,H=st.h,t=.25,y0=.5,see=!!(st.items&&st.items.length),WALL=see?GLASS:BLUE;
+ box(L,.25,8,DARK,0,y0,0,bin);
+ for(const z of[-1,1]){
+  box(L,H,t,WALL,0,y0+H/2,z*(4-t/2),bin).castShadow=!see;box(L,.5,.6,DARK,0,.25,z*2.6,bin);box(L+.3,.35,.5,DARK,0,y0+H,z*(4-t/2),bin);
+  const n=see?0:Math.round(L/2);for(let i=1;i<n;i++)box(.4,H-.6,.18,RIB,-L/2+i*L/n,y0+H/2,z*4.05,bin)}
+ for(const x of[-1,1]){box(t,H,8,WALL,x*(L/2-t/2),y0+H/2,0,bin).castShadow=!see;box(.5,.35,8.3,DARK,x*(L/2-t/2),y0+H,0,bin)}
+ box(.2,H-.8,.3,DARK,-L/2-.1,y0+H/2,-2,bin);box(.2,H-.8,.3,DARK,-L/2-.1,y0+H/2,2,bin);box(.3,H*.5,1.2,DARK,L/2+.1,y0+H*.45,0,bin);
+ for(const z of[-3,3]){const w=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.5,14),M(0x1c2b36));w.rotation.x=Math.PI/2;w.position.set(-L/2+1.4,.55,z);bin.add(w)}
+ top=y0+H+1.7;
+ if(st.items&&st.items.length){
+  const mc=c=>MC[c]||(MC[c]=M(new THREE.Color(c))),fy=y0+.14;
+  for(const u of st.items){
+   const g=new THREE.Group(),c=mc(u.col),X=u.dx*.95,Y=u.dy*.97,Z=u.dz*.95;g.position.set(u.x,fy+u.y,u.z);g.rotation.y=u.rot?Math.PI/2:0;
+   if(u.kind=="couch"){box(X,Y*.45,Z,c,0,-Y*.275,0,g);box(X,Y,Z*.26,c,0,0,-Z*.37,g);for(const k of[-1,1])box(X*.1,Y*.72,Z,c,k*X*.45,-Y*.14,0,g)}
+   else if(u.kind=="chair"){box(X,Y*.1,Z,c,0,-Y*.05,0,g);box(X*.12,Y*.55,Z,c,-X*.44,Y*.225,0,g);for(const a of[-1,1])for(const b of[-1,1])box(.12,Y*.45,.12,c,a*X*.42,-Y*.275,b*Z*.42,g)}
+   else if(u.kind=="table"){box(X,Math.max(.12,Y*.08),Z,c,0,Y*.46,0,g);for(const a of[-1,1])for(const b of[-1,1])box(.22,Y*.92,.22,c,a*(X/2-.2),-Y*.04,b*(Z/2-.2),g)}
+   else if(u.kind=="tv"){box(X,Y,Z,TVB,0,0,0,g);box(X*.94,.04,Z*.9,TVS,0,Y/2+.01,0,g)}
+   else if(u.kind=="bag"){const m=ball(1,BAG,0,0,0,g);m.scale.set(X/2,Y/2,Z/2)}
+   else if(u.kind=="roll"){const m=new THREE.Mesh(new THREE.CylinderGeometry(Y/2,Y/2,X,16),c);m.rotation.z=Math.PI/2;m.castShadow=true;g.add(m)}
+   else if(u.kind=="appl"){box(X,Y,Z,WHT,0,0,0,g);box(X*.9,.05,Z*.12,c,0,Y/2+.01,Z*.38,g)}
+   else if(u.kind=="cbox"){box(X,Y,Z,CARD,0,0,0,g);box(X*1.01,.03,Z*.14,c,0,Y/2+.01,0,g)}
+   else if(u.kind=="flat"){box(X,Y,Z,c,0,0,0,g);box(X*.96,.03,Z*.92,WHT,0,Y/2+.01,0,g)}
+   else box(X,Y,Z,c,0,0,0,g);
+   bin.add(g)}
+  top=y0+Math.max(H,st.ptop||0)+1.7;
+ }else if(st.fill>0){
+  const fh=Math.max(.05,Math.min(1,st.fill)*H*.97),over=st.fill>1,mh=over?Math.min(5,1.2+(st.fill-1)*H*1.6):0,a=L/2-.6,b=3.4;
+  box(L-2*t-.1,fh,8-2*t-.1,DEB,0,y0+.12+fh/2,0,bin);
+  if(over){const m=ball(1,DEB,0,y0+H-.1,0,bin);m.scale.set(a,mh,b);top=y0+H+mh+1.6}
+  const r=rng(st.yd*7+3),n=Math.round(L*4);
+  for(let i=0;i<n;i++){const u=r()*2-1,v=r()*2-1;let y=y0+.12+fh,x=u*(L/2-1.1),z=v*3.1;
+   if(over){const d=1-u*u-v*v;if(d<=.02)continue;x=u*a;z=v*b;y=y0+H-.1+mh*Math.sqrt(d)}
+   const c=box(.6+r()*1.8,.15+r()*.35,.4+r()*1.1,COLS[i%COLS.length],x,y+.08,z,bin);c.rotation.set(r()*.5-.25,r()*3.14,r()*.5-.25)}
+ }
+ // 5 ft 9 worker for scale
+ const p=new THREE.Group();p.position.set(L/2+3.4,0,2.4);
+ box(.42,2.9,.45,0x24425c,-.28,1.45,0,p);box(.42,2.9,.45,0x2b4d6b,.28,1.45,0,p);box(1.25,2.1,.7,0xf28a1e,0,3.95,0,p);
+ box(1.27,.16,.72,0xffe36e,0,3.7,0,p);box(1.27,.16,.72,0xffe36e,0,4.2,0,p);box(.3,1.9,.35,0xf28a1e,-.8,3.95,0,p);box(.3,1.9,.35,0xf28a1e,.8,3.95,0,p);
+ ball(.42,0xe9b98f,0,5.3,0,p);{const h=new THREE.Mesh(new THREE.SphereGeometry(.47,18,10,0,Math.PI*2,0,Math.PI/2),M(0xf7c948));h.position.set(0,5.36,0);p.add(h)}
+ bin.add(p);scene.add(bin);
+}
+const ctrl=new OrbitControls(cam,canvas);ctrl.enableDamping=true;ctrl.enablePan=false;ctrl.minDistance=18;ctrl.maxDistance=190;ctrl.maxPolarAngle=Math.PI/2-.06;
+ctrl.addEventListener("start",()=>hint.classList.add("off"));
+let first=true,lastKey="",anchors=[],drag=null,curW=10,curD=40;
+// Two handles on the pad: one stretches the width, one the length.
+const HM=new THREE.MeshLambertMaterial({color:0xe8772e}),hW=ball(1.05,HM,0,1.05,0),hD=ball(1.05,HM,0,1.05,0);
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),ground=new THREE.Plane(new THREE.Vector3(0,1,0),0),hitP=new THREE.Vector3();
+function aim(e){const r=canvas.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-((e.clientY-r.top)/r.height)*2+1);ray.setFromCamera(ptr,cam)}
+function grabbed(e){if(!hW.visible)return null;aim(e);const lim=e.pointerType=="touch"?3.4:2.3,a=ray.ray.distanceToPoint(hW.position),b=ray.ray.distanceToPoint(hD.position);return Math.min(a,b)>lim?null:a<b?"w":"d"}
+canvas.addEventListener("pointerdown",e=>{const g=grabbed(e);if(!g)return;drag=g;ctrl.enabled=false;e.stopImmediatePropagation();e.preventDefault();canvas.setPointerCapture(e.pointerId);canvas.style.cursor="grabbing";hint.classList.add("off")},{capture:true});
+canvas.addEventListener("pointermove",e=>{
+ if(!drag){canvas.style.cursor=e.pointerType=="mouse"&&grabbed(e)?"grab":"";return}
+ aim(e);if(!ray.ray.intersectPlane(ground,hitP)||!window.setDrive)return;
+ const s3=window.__s3||{dw:curW,dl:curD},w=drag=="w"?Math.max(6,Math.min(40,Math.round(Math.abs(hitP.x)*2))):s3.dw,d=drag=="d"?Math.max(10,Math.min(70,Math.round(Math.abs(hitP.z)*2))):s3.dl;
+ if(w!=s3.dw||d!=s3.dl)window.setDrive(w,d)});
+const drop=()=>{if(!drag)return;drag=null;ctrl.enabled=true;canvas.style.cursor="";if(window.__s3)update(window.__s3)};
+canvas.addEventListener("pointerup",drop);canvas.addEventListener("pointercancel",drop);
+const LINE=new THREE.LineBasicMaterial({color:0x1b76c2}),LINE2=new THREE.LineBasicMaterial({color:0x1c2b36}),GRID=new THREE.LineBasicMaterial({color:0xc3ced8});
+function update(st){
+ build(st);const L=st.len,H=st.h,isDrive=st.spot=="drive";
+ const W=isDrive?Math.max(6,Math.min(40,st.dw)):14,D=isDrive?Math.max(10,Math.min(70,st.dl)):L+10;
+ const zc=isDrive&&D>=L+2?D/2-1-L/2:0; // sit it at the street end when it fits
+ const wide=st.step==3;curW=W;curD=D;hW.visible=hD.visible=isDrive&&wide;hW.position.set(W/2,1.05,-D/2+Math.min(3,D/4));hD.position.set(-W/4,1.05,-D/2);
+ bin.position.set(0,0,zc);bin.rotation.y=Math.PI/2;
+ drive.scale.set(W,D,1);drive.material.color.set(isDrive?(st.ok?0xdde4ea:0xf6b3a8):st.spot=="street"?0xc9d0d8:0xcfe8bd);
+ if(marks){scene.remove(marks);marks.traverse(o=>o.geometry&&o.geometry.dispose())}
+ marks=new THREE.Group();anchors=[];
+ const seg=(pts,m)=>{const g=new THREE.BufferGeometry().setFromPoints(pts.map(a=>new THREE.Vector3(...a)));marks.add(new THREE.LineSegments(g,m))};
+ // 5 ft grid on the pad
+ const gp=[];for(let x=-W/2;x<=W/2+.01;x+=5)gp.push([x,.07,-D/2],[x,.07,D/2]);for(let z=-D/2;z<=D/2+.01;z+=5)gp.push([-W/2,.07,z],[W/2,.07,z]);
+ gp.push([W/2,.07,-D/2],[W/2,.07,D/2],[-W/2,.07,D/2],[W/2,.07,D/2]);seg(gp,GRID);
+ // a measured line with end ticks, plus its label
+ const dim=(a,b,tick,text,cls,m)=>{seg([a,b,[a[0]-tick[0],a[1]-tick[1],a[2]-tick[2]],[a[0]+tick[0],a[1]+tick[1],a[2]+tick[2]],[b[0]-tick[0],b[1]-tick[1],b[2]-tick[2]],[b[0]+tick[0],b[1]+tick[1],b[2]+tick[2]]],m);
+  anchors.push({v:new THREE.Vector3((a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2),text,cls})};
+ if(isDrive){
+  dim([-W/2,.1,D/2+2.5],[W/2,.1,D/2+2.5],[0,0,.8],`Driveway ${st.dw} ft wide`,"tag drv",LINE);
+  dim([-W/2-2.5,.1,-D/2],[-W/2-2.5,.1,D/2],[.8,0,0],`Driveway ${st.dl} ft long`,"tag drv",LINE);
+  const spare=st.dl-L;if(st.ok&&spare>=6&&D-L>=6)dim([W/2+2.5,.1,-D/2],[W/2+2.5,.1,zc-L/2],[.8,0,0],`${spare} ft to spare`,"tag ok",LINE);
+ }
+ const bx=Math.max(W/2,4)+(isDrive?5.5:2.5);
+ dim([bx,.1,zc-L/2],[bx,.1,zc+L/2],[.8,0,0],`Dumpster ${L} ft long`,"tag dim",LINE2);
+ dim([-4,.1,zc+L/2+1.2],[4,.1,zc+L/2+1.2],[0,0,.6],"8 ft wide","tag dim",LINE2);
+ dim([-4.9,.5,zc+L/2],[-4.9,.5+H,zc+L/2],[.6,0,0],`${H} ft tall`,"tag dim",LINE2);
+ if(isDrive&&wide){anchors.push({v:hW.position.clone(),text:"↔",cls:"tag grab"},{v:hD.position.clone(),text:"↕",cls:"tag grab"})}
+ anchors.unshift({v:new THREE.Vector3(0,top,zc),text:st.fillText,cls:"tag fill"});
+ scene.add(marks);
+ tagBox.innerHTML=anchors.map(a=>`<span class="${a.cls}">${a.text}</span>`).join("");
+ const key=st.spot+W+"x"+D+wide+(wide?"":L),t=new THREE.Vector3(0,H/2,wide?0:zc);
+ if(key!=lastKey&&!drag){const r=((wide?Math.max(D,L+8,W*1.6):L+10)*.95+16)*(stage.clientWidth<stage.clientHeight*1.2?1.35:1),dir=first?new THREE.Vector3(.72,.62,.78):cam.position.clone().sub(ctrl.target).normalize();
+  ctrl.target.copy(t);cam.position.copy(t).addScaledVector(dir.normalize(),r);first=false;lastKey=key}
+ scene.background=new THREE.Color(0xf7fbfe);scene.fog=null;
+}
+function resize(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);cam.aspect=w/h;cam.fov=w/h<1?50:38;cam.updateProjectionMatrix()}
+new ResizeObserver(resize).observe(stage);
+const v=new THREE.Vector3();
+(function tick(){requestAnimationFrame(tick);if(!document.body.classList.contains("v3d")||!bin)return;
+ ctrl.update();renderer.render(scene,cam);
+ const w=stage.clientWidth,h=stage.clientHeight,el=tagBox.children;
+ anchors.forEach((a,i)=>{if(!el[i])return;v.copy(a.v).project(cam);el[i].style.left=((v.x+1)/2*w).toFixed(1)+"px";el[i].style.top=((1-v.y)/2*h).toFixed(1)+"px";el[i].style.visibility=v.z<1?"visible":"hidden"})})();
+window.scene3d={update,resize};
+if(window.__s3)update(window.__s3);
+window.dispatchEvent(new Event("scene3d-ready"));resize();
+}catch(e){console.info("3D view unavailable, using the side drawing instead.",e&&e.message)}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

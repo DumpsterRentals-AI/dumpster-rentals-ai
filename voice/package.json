@@ -1,0 +1,1 @@
+{"name":"dumpster-voice","private":true,"type":"module","scripts":{"start":"node --env-file=.env server.mjs"},"dependencies":{"@dtelecom/agents-js":"^0.12.0","@dtelecom/livekit-client":"^1.13.3","@dtelecom/server-sdk-js":"^4.4.0","express":"^5.3.0"}}

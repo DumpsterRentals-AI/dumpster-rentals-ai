@@ -89,6 +89,8 @@ export type HelperHandoff = {
   projectType?: ProjectType;
   placementNotes?: string;
   streetPlacement?: boolean;
+  /** Street address the customer looked up on the satellite view, to save retyping it. */
+  address?: string;
   flaggedItems?: string[];
   loadSummary?: string;
   /** Waste types to pre-tick on the booking form. */

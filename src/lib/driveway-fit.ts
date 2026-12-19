@@ -324,6 +324,19 @@ export function siteAdvice(f: SiteFactors, fit: FitResult): string[] {
   return tips;
 }
 
+/** The ticked "anything else about the spot" boxes, worded for the driver. */
+export function flagNotes(f: SiteFactors): string[] {
+  const notes: string[] = [];
+  if (f.overheadObstacles) notes.push("overhead wires/branches nearby");
+  if (f.lowOverhang) notes.push("low roof edge, carport or hoop nearby");
+  if (f.needGarageAccess) notes.push("needs garage/vehicle access kept clear");
+  if (f.narrowEntry) notes.push("narrow entry, gate or tight turn");
+  if (f.sharedAccess) notes.push("shared driveway or neighbor access");
+  if (f.walkInLoading) notes.push("wants to load through the rear door");
+  if (f.hoa) notes.push("HOA or condo rules apply");
+  return notes;
+}
+
 /** Short plain-text summary to save with the order so the driver sees it. */
 export function placementSummary(
   sizeYards: number,
@@ -348,13 +361,6 @@ export function placementSummary(
       `preferred spot: ${side}, ${depth}`,
     );
   }
-  parts.push(SLOPE_LABELS[f.slope].toLowerCase());
-  if (f.overheadObstacles) parts.push("overhead wires/branches nearby");
-  if (f.lowOverhang) parts.push("low roof edge, carport or hoop nearby");
-  if (f.needGarageAccess) parts.push("needs garage/vehicle access kept clear");
-  if (f.narrowEntry) parts.push("narrow entry, gate or tight turn");
-  if (f.sharedAccess) parts.push("shared driveway or neighbor access");
-  if (f.walkInLoading) parts.push("wants to load through the rear door");
-  if (f.hoa) parts.push("HOA or condo rules apply");
+  parts.push(SLOPE_LABELS[f.slope].toLowerCase(), ...flagNotes(f));
   return `${sizeYards}-yd dumpster. ${parts.join("; ")}.`;
 }

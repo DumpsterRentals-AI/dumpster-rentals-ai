@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import DrivewayFitChecker from "@/components/DrivewayFitChecker";
+import PlacementTool from "@/components/PlacementTool";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -108,6 +108,8 @@ const Book = () => {
   const [handoff] = useState(() => (params.get("from") === "helper" ? readHelperHandoff() : null));
   // The helper already covered the spot, so the checker stays folded until asked for.
   const [showChecker, setShowChecker] = useState(!handoff?.placementNotes);
+  // The street address as last finished typing, so the aerial photo is not looked up on every keystroke.
+  const [mapAddress, setMapAddress] = useState(handoff?.address ?? "");
 
   const [zip, setZip] = useState(initialZip);
   const [zipInput, setZipInput] = useState(initialZip);
@@ -130,7 +132,7 @@ const Book = () => {
       customerPhone: "",
       customerEmail: "",
       companyName: "",
-      address: "",
+      address: handoff?.address ?? "",
       projectType: projectTypeValues.includes(initialProject) ? initialProject : "residential",
       deliveryDate: "",
       timePreference: "any",
@@ -640,7 +642,7 @@ const Book = () => {
                         id="address"
                         placeholder="Street address"
                         className="mt-1 bg-background"
-                        {...form.register("address")}
+                        {...form.register("address", { onBlur: (e) => setMapAddress(e.target.value.trim()) })}
                       />
                       {form.formState.errors.address && (
                         <p className="text-xs text-destructive mt-1">
@@ -650,12 +652,16 @@ const Book = () => {
                     </div>
                     <div className="sm:col-span-2">
                       {showChecker ? (
-                        <DrivewayFitChecker
+                        <PlacementTool
+                          address={mapAddress && zip ? `${mapAddress}, ${zip}` : ""}
                           sizeYards={selectedSize?.size_yards}
                           availableSizes={sizeOptions.map((o) => o.size_yards)}
-                          onApply={(summary) =>
-                            form.setValue("placementNotes", summary, { shouldDirty: true })
-                          }
+                          onApply={(summary, info) => {
+                            form.setValue("placementNotes", summary, { shouldDirty: true });
+                            if (info.spot === "street") {
+                              form.setValue("streetPermitNeeded", true, { shouldDirty: true });
+                            }
+                          }}
                           className="bg-background"
                         />
                       ) : (

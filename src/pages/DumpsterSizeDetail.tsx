@@ -1,7 +1,7 @@
 import { useParams, Navigate, Link } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import DrivewayFitChecker from "@/components/DrivewayFitChecker";
+import PlacementTool from "@/components/PlacementTool";
 import DumpsterDiagram from "@/components/DumpsterDiagram";
 import QuoteForm from "@/components/QuoteForm";
 import { Button } from "@/components/ui/button";
@@ -120,7 +120,7 @@ const DumpsterSizeDetail = () => {
           </Button>
         </div>
 
-        <DrivewayFitChecker sizeYards={data.yard} className="mb-12 max-w-5xl mx-auto" />
+        <PlacementTool sizeYards={data.yard} className="mb-12 max-w-5xl mx-auto" />
 
         {/* Description */}
         <p className="text-muted-foreground text-center max-w-2xl mx-auto mb-12 leading-relaxed">{data.desc}</p>

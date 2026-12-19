@@ -17,7 +17,7 @@ import {
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import DumpsterDiagram from "@/components/DumpsterDiagram";
-import DrivewayFitChecker, { type SpotInfo } from "@/components/DrivewayFitChecker";
+import PlacementTool, { type SpotInfo } from "@/components/PlacementTool";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -147,6 +147,8 @@ const SizeHelper = () => {
 
   // Spot, restricted items, booking
   const [spotInfo, setSpotInfo] = useState<SpotInfo | null>(null);
+  // Street address found on the satellite view, passed on so the booking form starts filled in.
+  const [spotStreet, setSpotStreet] = useState("");
   const [flagged, setFlagged] = useState<string[]>([]);
   const [zipInput, setZipInput] = useState("");
   const [zipState, setZipState] = useState<ZipState>({ status: "idle" });
@@ -308,6 +310,7 @@ const SizeHelper = () => {
       projectType,
       placementNotes: spotInfo?.summary,
       streetPlacement: spotInfo?.spot === "street",
+      address: spotStreet || undefined,
       flaggedItems: flaggedLabels,
       loadSummary: `${loadLabel}: about ${formatAmount(result.volume)} cubic yards, ${result.tons.toFixed(1)} tons${
         result.count > 1 ? ` (${result.name} recommended)` : ""
@@ -812,8 +815,13 @@ const SizeHelper = () => {
 
         {/* 3. SPOT */}
         {step === 2 && result && (
-          <DrivewayFitChecker
+          <PlacementTool
             title="Where will it go?"
+            onAddressFound={(found) => {
+              setSpotStreet(found.street);
+              // Saves typing the ZIP again at the price step.
+              if (found.zip) setZipInput((z) => z || found.zip);
+            }}
             sizeYards={result.size.yd}
             availableSizes={result.canCompare ? undefined : [result.size.yd]}
             onChange={(info) => {

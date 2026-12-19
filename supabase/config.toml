@@ -1,1 +1,5 @@
 project_id = "qlwrpflrgiwkftnewfva"
+
+# Stripe calls this one, so it checks Stripe's signature instead of a Supabase login.
+[functions.order-payment-webhook]
+verify_jwt = false

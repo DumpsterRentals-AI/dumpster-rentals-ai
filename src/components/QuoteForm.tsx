@@ -7,12 +7,12 @@ import { Loader2, CheckCircle, XCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { business } from "@/config/business";
 import { mapWasteTypesToDb } from "@/lib/debris-types";
-import { getZipPricing } from "@/lib/quote-pricing";
+import { emailToBookHref, getQuote, type QuotedSize } from "@/lib/quote-pricing";
 import { toast } from "sonner";
 
 type QuoteResult = {
   serviceable: boolean;
-  sizes?: Array<{ size_yards: number; min_price: number }>;
+  sizes?: QuotedSize[];
   estimated?: boolean;
   pricingZip?: string;
   referenceCity?: string;
@@ -85,7 +85,7 @@ const QuoteForm = ({ heading = "Get an instant price" }: Props) => {
         setResult({ serviceable: false });
       } else {
         const dbDebrisTypes = mapWasteTypesToDb(selected);
-        const pricing = await getZipPricing(zip, dbDebrisTypes);
+        const pricing = await getQuote(zip, dbDebrisTypes);
 
         if (!pricing) {
           setResult({ serviceable: true, sizes: [] });
@@ -105,6 +105,9 @@ const QuoteForm = ({ heading = "Get an instant price" }: Props) => {
       setLoading(false);
     }
   };
+
+  // Prices are on screen but none of them can be ordered on the booking page.
+  const emailOnly = !!result?.sizes?.length && result.sizes.every((size) => !size.bookable);
 
   return (
     <div className="space-y-6">
@@ -180,9 +183,18 @@ const QuoteForm = ({ heading = "Get an instant price" }: Props) => {
               slightly for your location.
             </p>
           )}
+          {emailOnly && (
+            <p className="text-sm text-foreground mb-4">
+              We can't take online orders for {zip} yet. Pick a size to email us, or write to{" "}
+              <a href={`mailto:${business.mailto}`} className="text-primary hover:underline font-medium">
+                {business.email}
+              </a>
+              , and we'll confirm your price and book it for you.
+            </p>
+          )}
           {result.sizes && result.sizes.length > 0 ? (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-              {result.sizes.map(({ size_yards, min_price }) => (
+              {result.sizes.map(({ size_yards, min_price, bookable }) => (
                 <div
                   key={size_yards}
                   className="bg-background border border-border rounded-lg p-4 flex flex-col items-center gap-2"
@@ -193,14 +205,29 @@ const QuoteForm = ({ heading = "Get an instant price" }: Props) => {
                   <span className="text-primary font-semibold">
                     Starting at ${Math.round(min_price)}
                   </span>
-                  <Link
-                    to={`/book?zip=${zip}&size=${size_yards}&debris=${encodeURIComponent(
-                      selected.join(",")
-                    )}&address=${encodeURIComponent(street)}`}
-                    className="mt-2 inline-flex items-center justify-center rounded-md bg-cta px-4 py-1.5 text-sm font-bold text-cta-foreground transition-colors hover:bg-cta/90"
-                  >
-                    Book Now
-                  </Link>
+                  {bookable ? (
+                    <Link
+                      to={`/book?zip=${zip}&size=${size_yards}&debris=${encodeURIComponent(
+                        selected.join(",")
+                      )}&address=${encodeURIComponent(street)}`}
+                      className="mt-2 inline-flex items-center justify-center rounded-md bg-cta px-4 py-1.5 text-sm font-bold text-cta-foreground transition-colors hover:bg-cta/90"
+                    >
+                      Book Now
+                    </Link>
+                  ) : (
+                    <a
+                      href={emailToBookHref({
+                        zip,
+                        sizeYards: size_yards,
+                        price: min_price,
+                        street,
+                        wasteTypes: selected,
+                      })}
+                      className="mt-2 inline-flex items-center justify-center rounded-md border border-primary px-4 py-1.5 text-sm font-bold text-primary transition-colors hover:bg-secondary"
+                    >
+                      Email to book
+                    </a>
+                  )}
                   <Link
                     to={`/dumpster-sizes/${size_yards}-yard`}
                     className="text-xs text-primary hover:underline"

@@ -275,7 +275,7 @@ export function siteAdvice(f: SiteFactors, fit: FitResult): string[] {
 
   if (f.slope === "steep") {
     tips.push(
-      "Dumpsters can't be dropped safely on a steep slope — they can roll and doors can swing. Pick the flattest spot, or call us to talk through options.",
+      "Dumpsters can't be dropped safely on a steep slope — they can roll and doors can swing. Pick the flattest spot, or email us to talk through options.",
     );
   } else if (f.slope === "slight") {
     tips.push("A slight slope is usually fine. The driver will pick the most level spot and block the wheels so it stays put.");

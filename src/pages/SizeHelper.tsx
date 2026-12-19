@@ -17,6 +17,7 @@ import {
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import DumpsterDiagram from "@/components/DumpsterDiagram";
+import DumpsterScene3D from "@/components/DumpsterScene3D";
 import PlacementTool, { type SpotInfo } from "@/components/PlacementTool";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -665,6 +666,16 @@ const SizeHelper = () => {
                 ) : (
                   <p className="text-sm text-muted-foreground">Nothing listed yet. Add a few things to see your size.</p>
                 )}
+
+                {items.length > 0 && result && result.count === 1 && (
+                  <DumpsterScene3D
+                    yards={result.size.yd}
+                    fill={result.fill}
+                    level={result.level}
+                    items={items}
+                    className="border border-border"
+                  />
+                )}
               </div>
             )}
 
@@ -690,7 +701,13 @@ const SizeHelper = () => {
               <p className="text-muted-foreground">{result.reason}</p>
 
               <div className="mt-4 rounded-lg border border-border bg-background p-3">
-                <DumpsterDiagram yards={result.size.yd} fill={result.fill} level={result.level} />
+                <DumpsterScene3D
+                  yards={result.size.yd}
+                  fill={result.fill}
+                  level={result.level}
+                  projectKey={debrisKey}
+                  items={mode === "items" && result.count === 1 ? items : undefined}
+                />
                 {result.count > 1 && (
                   <p className="text-center text-sm font-semibold text-foreground">× {result.count} dumpsters</p>
                 )}

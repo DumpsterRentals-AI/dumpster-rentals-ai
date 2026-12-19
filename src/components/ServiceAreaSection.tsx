@@ -1,44 +1,56 @@
-const states = [
-"Alabama", "Arizona", "California", "Colorado", "Connecticut", "Florida",
-"Georgia", "Illinois", "Indiana", "Kentucky", "Louisiana", "Maryland",
-"Massachusetts", "Michigan", "Minnesota", "Missouri", "New Jersey",
-"New York", "North Carolina", "Ohio", "Oklahoma", "Oregon",
-"Pennsylvania", "South Carolina", "Tennessee", "Texas", "Virginia", "Washington"];
+import { Link } from "react-router-dom";
+import { Button } from "@/components/ui/button";
+import { describeServiceArea, useServiceArea } from "@/lib/service-area";
+import { countOf } from "@/lib/utils";
 
-
+/**
+ * Where we deliver, built from the live service list in Supabase. When the
+ * list can't be read the section still sends customers to the address check,
+ * with no numbers and no place names.
+ */
 const ServiceAreaSection = () => {
-  return (
-    <section className="bg-background py-16 md:py-20">
-      <div className="container mx-auto px-4 text-foreground">
-        <h2 className="text-2xl font-bold text-center mb-12 md:text-4xl text-foreground">
-          Service Areas
-        </h2>
-        <div className="max-w-4xl mx-auto grid md:grid-cols-2 gap-10 items-start">
-          <div>
-            <p className="mb-4 text-sm text-foreground">
-              We proudly serve dumpster rental customers across {states.length} states — and growing.
-            </p>
-            <div className="grid grid-cols-2 gap-x-6 gap-y-1">
-              {states.map((s) =>
-              <p key={s} className="text-sm py-1 border-b border-border text-foreground">
-                  {s}
-                </p>
-              )}
-            </div>
-          </div>
-          <div className="flex items-center justify-center">
-            <div className="bg-surface rounded-xl p-8 w-full aspect-[4/3] flex items-center justify-center text-primary">
-              <div className="text-center">
-                <div className="text-6xl mb-3">🗺️</div>
-                <p className="text-lg font-semibold text-foreground">{states.length} States</p>
-                <p className="text-sm text-foreground">& Expanding Nationwide</p>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>);
+  const { data: area } = useServiceArea();
 
+  return (
+    <section id="service-area" className="bg-background py-16 md:py-20">
+      <div className="container mx-auto px-4">
+        <div className="mx-auto max-w-2xl text-center">
+          <h2 className="text-2xl font-bold text-foreground md:text-4xl">Where we deliver</h2>
+          <p className="mt-3 text-muted-foreground">
+            {area ? `${describeServiceArea(area)} ` : ""}
+            Enter your delivery address or ZIP code and we'll tell you if we deliver there, with the price of each
+            size.
+          </p>
+          <Button variant="cta" size="lg" className="mt-6 w-full sm:w-auto" asChild>
+            <Link to="/quote">Check your price</Link>
+          </Button>
+        </div>
+
+        {area && (
+          <div className="mx-auto mt-12 max-w-5xl space-y-10">
+            {area.states.map((state) => (
+              <div key={state.code}>
+                <h3 className="flex flex-wrap items-baseline gap-x-3 border-b-2 border-primary pb-2 text-lg font-bold text-foreground">
+                  {state.name}
+                  <span className="text-sm font-normal text-muted-foreground">
+                    {countOf(state.zipCount, "ZIP code", "ZIP codes")}
+                  </span>
+                </h3>
+                <dl className="gap-x-10 md:columns-2">
+                  {state.counties.map((county) => (
+                    <div key={county.name} className="break-inside-avoid border-b border-border py-2.5 text-sm">
+                      {county.name && <dt className="font-semibold text-foreground">{county.name}</dt>}
+                      <dd className="text-muted-foreground">{county.towns.join(", ")}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
 };
 
 export default ServiceAreaSection;

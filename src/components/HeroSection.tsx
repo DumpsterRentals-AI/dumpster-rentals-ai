@@ -5,7 +5,7 @@ import { useCity } from "@/context/CityContext";
 import { featuredReview, heroPhoto } from "@/config/business";
 import { formatCurrency } from "@/lib/booking";
 import { LARGEST_SIZE, SMALLEST_SIZE } from "@/lib/dumpster-sizes";
-import { useServiceZipCount } from "@/lib/service-area";
+import { useServiceArea } from "@/lib/service-area";
 import { useStartingPrices } from "@/lib/starting-prices";
 
 /**
@@ -19,7 +19,7 @@ const HeroSection = () => {
   const place = /virginia/i.test(city) ? city : `${city}, VA`;
 
   const prices = useStartingPrices();
-  const zipCount = useServiceZipCount().data ?? null;
+  const zipCount = useServiceArea().data?.zipCount ?? null;
   const priced = Object.values(prices.data ?? {});
   const lowest = priced.length ? Math.min(...priced) : null;
 

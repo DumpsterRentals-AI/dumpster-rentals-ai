@@ -54,8 +54,19 @@ The home page opens with one button, "Check your price", which leads to the quot
 - **Picture.** The first screen draws a dumpster to scale. To show a photo instead, put the file in `public/` and set `heroPhoto` in `src/config/business.ts`. Use a photo the business owns.
 - **Review.** `featuredReview` in the same file shows one real customer review under the first screen. Leave it `null` until there is one to quote.
 - **Numbers.** The ZIP count and starting price in the first paragraph are read live from Supabase (`service_zip_codes`, `pricing_public`). If either can't be read, the sentence is written without it.
+- **Where we deliver.** The service-area section lists the states, counties and towns in `service_zip_codes`, with their counts. Add or remove rows in that table and the page follows; no place name or count is written in the code.
 
 With the Google Maps key above, the quote form's ZIP box becomes a delivery address box that suggests addresses as the customer types. For the suggestions, also enable **"Places API (New)"** in Google Cloud and allow it under the key's "API restrictions". Until that is done the box still takes a typed address or a ZIP code; it just shows no suggestions. Only the ZIP is saved with a quote request. The street stays in the customer's browser tab so the booking page can fill it in.
+
+### Customer reviews
+
+The site shows no reviews until real ones are added in `src/config/business.ts`:
+
+- `reviews`: each one needs the customer's words, their name, where it was posted (`source`, for example "Google") and when (`date`). `rating` and a link to the review (`url`) are optional. The first three show on the home page and all of them on `/reviews`.
+- `reviewSummary`: an overall rating and count, with where it comes from, a link, and the date it was read. Leave it `null` unless the figure can be checked at that link.
+- `leaveReviewUrl`: the page where customers leave a review. Until it is set, `/reviews` asks for feedback by email.
+
+With `reviews` empty the home page has no review section, and `/reviews` says none are published yet.
 
 ## Card payment at booking (Stripe)
 

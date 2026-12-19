@@ -1,102 +1,78 @@
+import { useEffect } from "react";
+import { Link } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import { Button } from "@/components/ui/button";
-import { Star } from "lucide-react";
+import { ReviewCard, ReviewSummaryLine } from "@/components/ReviewCard";
+import { business, leaveReviewUrl, reviews, reviewSummary } from "@/config/business";
 
-const reviews = [
-  { stars: 5, text: "The quote flow made it easy to understand sizing before I called to schedule. Easiest rental planning experience I've had.", name: "Jason M.", date: "Jan 12, 2025" },
-  { stars: 5, text: "Great price for our kitchen remodel. No hidden fees and the driver placed it exactly where we needed it.", name: "Sarah T.", date: "Feb 3, 2025" },
-  { stars: 4, text: "Solid service overall. Dumpster was clean and pickup was on time. Would use again for our next project.", name: "Mike R.", date: "Dec 18, 2024" },
-  { stars: 5, text: "We've used them three times now for different job sites. Consistent pricing and reliable delivery every time.", name: "Carlos D.", date: "Mar 7, 2025" },
-  { stars: 5, text: "The AI project plan helped me avoid picking a dumpster that was too small for a basement cleanout.", name: "Emily W.", date: "Jan 28, 2025" },
-  { stars: 4, text: "Good value for a 20-yard. Only reason for 4 stars is I wish they had weekend delivery in my area.", name: "David L.", date: "Feb 15, 2025" },
-  { stars: 5, text: "Needed a last-minute dumpster for a roofing job. They delivered same-day. Lifesaver.", name: "Tom H.", date: "Nov 5, 2024" },
-  { stars: 5, text: "Transparent pricing is what sold me. The final bill matched the quote exactly — no surprises.", name: "Angela K.", date: "Mar 20, 2025" },
-  { stars: 4, text: "Rented a 30-yard for a full basement cleanout. Plenty of space and the rental period was generous.", name: "Brian S.", date: "Feb 22, 2025" },
-];
-
-const breakdown = [
-  { stars: 5, pct: 78 },
-  { stars: 4, pct: 15 },
-  { stars: 3, pct: 4 },
-  { stars: 2, pct: 2 },
-  { stars: 1, pct: 1 },
-];
-
-const Stars = ({ count }: { count: number }) => (
-  <div className="flex gap-0.5">
-    {Array.from({ length: 5 }).map((_, i) => (
-      <Star key={i} className={`h-4 w-4 ${i < count ? "text-primary fill-primary" : "text-border"}`} />
-    ))}
-  </div>
-);
-
+/**
+ * Customer reviews. Every review and every figure on this page comes from
+ * `src/config/business.ts`; while that holds none, the page says so.
+ */
 const Reviews = () => {
+  useEffect(() => {
+    document.title = "Customer Reviews | DumpsterRentals.AI";
+  }, []);
+
   return (
     <div className="min-h-screen bg-background">
       <Navbar />
-      <main className="container mx-auto px-4 py-16 md:py-24 max-w-6xl">
-        {/* Header */}
-        <div className="text-center mb-6">
-          <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-3">What Our Customers Are Saying</h1>
-          <p className="text-muted-foreground text-lg mb-4">Real reviews from real customers.</p>
-          <div className="inline-flex items-center gap-2 bg-card border border-border rounded-full px-5 py-2">
-            <Stars count={5} />
-            <span className="text-foreground font-bold">4.8/5</span>
-            <span className="text-muted-foreground text-sm">from 700+ reviews</span>
-          </div>
-        </div>
+      <main className="container mx-auto max-w-5xl px-4 py-16 md:py-24">
+        <h1 className="text-3xl font-bold text-foreground md:text-4xl">Customer reviews</h1>
 
-        {/* Stats Bar */}
-        <div className="grid grid-cols-3 gap-4 max-w-2xl mx-auto my-10">
-          {[
-            { label: "Rating", value: "4.8/5" },
-            { label: "Reviews", value: "700+" },
-            { label: "Would Recommend", value: "98%" },
-          ].map((s) => (
-            <div key={s.label} className="text-center bg-card border border-border rounded-xl py-4">
-              <p className="text-xl font-bold text-primary">{s.value}</p>
-              <p className="text-xs text-muted-foreground">{s.label}</p>
-            </div>
-          ))}
-        </div>
-
-        {/* Reviews Grid */}
-        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5 mb-16">
-          {reviews.map((r, i) => (
-            <div key={i} className="bg-card border border-border rounded-xl p-5 flex flex-col">
-              <Stars count={r.stars} />
-              <p className="text-sm text-muted-foreground mt-3 flex-1 leading-relaxed">{r.text}</p>
-              <div className="mt-4 pt-3 border-t border-border flex items-center justify-between">
-                <span className="text-sm font-semibold text-foreground">{r.name}</span>
-                <span className="text-xs text-muted-foreground">{r.date}</span>
+        {reviews.length > 0 ? (
+          <>
+            {reviewSummary && (
+              <div className="mt-3">
+                <ReviewSummaryLine summary={reviewSummary} />
               </div>
+            )}
+            <div className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {reviews.map((review) => (
+                <ReviewCard key={`${review.name}-${review.date}-${review.text.slice(0, 24)}`} review={review} />
+              ))}
             </div>
-          ))}
-        </div>
+          </>
+        ) : (
+          <p className="mt-4 max-w-2xl text-lg text-muted-foreground">
+            We haven't published any customer reviews yet. When we do, each one will say where it was posted and
+            when, so you can check it for yourself.
+          </p>
+        )}
 
-        {/* Breakdown */}
-        <div className="max-w-md mx-auto mb-16">
-          <h3 className="text-lg font-bold text-foreground mb-4 text-center">Rating Breakdown</h3>
-          <div className="space-y-2">
-            {breakdown.map((b) => (
-              <div key={b.stars} className="flex items-center gap-3">
-                <span className="text-sm text-muted-foreground w-12">{b.stars} star</span>
-                <div className="flex-1 h-3 bg-card border border-border rounded-full overflow-hidden">
-                  <div className="h-full bg-primary rounded-full" style={{ width: `${b.pct}%` }} />
-                </div>
-                <span className="text-sm text-muted-foreground w-10 text-right">{b.pct}%</span>
-              </div>
-            ))}
+        <p className="mt-8 max-w-2xl text-muted-foreground">
+          Rented a dumpster from us?{" "}
+          {leaveReviewUrl ? (
+            <a
+              href={leaveReviewUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="font-semibold text-primary hover:underline"
+            >
+              Leave a review
+            </a>
+          ) : (
+            <>
+              Tell us how it went at{" "}
+              <a href={`mailto:${business.mailto}`} className="font-semibold text-primary hover:underline">
+                {business.email}
+              </a>
+            </>
+          )}
+          .
+        </p>
+
+        <div className="mt-14 flex flex-col items-start justify-between gap-5 rounded-xl border border-border bg-card p-8 md:flex-row md:items-center md:p-10">
+          <div>
+            <h2 className="text-xl font-bold text-foreground">See what your dumpster would cost</h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              Enter your delivery address or ZIP code for the price of each size.
+            </p>
           </div>
-        </div>
-
-        {/* CTA Banner */}
-        <div className="rounded-xl bg-card border border-border p-8 md:p-10 flex flex-col md:flex-row items-center justify-between gap-6 text-center md:text-left">
-          <h3 className="text-xl font-bold text-foreground">Join hundreds of satisfied customers.</h3>
-          <a href="/#sizes">
-            <Button className="text-primary-foreground font-bold px-8">Get Your Quote Now</Button>
-          </a>
+          <Button variant="cta" size="lg" className="w-full shrink-0 sm:w-auto" asChild>
+            <Link to="/quote">Check your price</Link>
+          </Button>
         </div>
       </main>
       <Footer />

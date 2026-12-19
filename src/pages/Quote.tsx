@@ -7,6 +7,8 @@ import QuoteForm from "@/components/QuoteForm";
 const Quote = () => {
   useEffect(() => {
     document.title = "Check Your Dumpster Price | DumpsterRentals.AI";
+    // The home page button opens this page without a reload, so the scroll position carries over.
+    window.scrollTo(0, 0);
   }, []);
 
   return (

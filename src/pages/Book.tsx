@@ -102,7 +102,7 @@ const Book = () => {
   const initialSize = Number(params.get("size")?.replace(/\D/g, "")) || null;
   const initialDebris = currentWasteTypes((params.get("debris") ?? "").split(","));
   const initialProject = (params.get("project") ?? "residential") as ProjectType;
-  // The street address typed on the home page quote form, if the customer came from there.
+  // The street address typed on the quote form, if the customer came from there.
   const initialAddress = (params.get("address") ?? "").trim().slice(0, 120);
   // The plan the size helper saved for this tab, if the customer came from there.
   const [handoff] = useState(() => (params.get("from") === "helper" ? readHelperHandoff() : null));

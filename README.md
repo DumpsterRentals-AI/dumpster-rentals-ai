@@ -61,6 +61,20 @@ The amount is worked out on the server from `dra_pricing` and `service_areas`. T
 
 Knowing an order's id is not enough to open its payment page. The browser that places an order saves a random secret with it (`orders.checkout_token`) and keeps a copy for that tab. `order-checkout` opens a payment page only for a request that sends the same secret back, and answers a wrong secret exactly like an order that doesn't exist. The public key can write the secret once and can never read it. This means an order can be paid online only from the tab it was booked in; an order whose tab was closed, or that was saved before the column existed, has to be paid another way.
 
+### Who can read an order
+
+The key in the site's code is public, so anything it can read, anyone can read. It is not allowed to read the `orders` table at all. The browser picks the order's id itself, saves the order without reading it back, and then asks the database function `order_brief(id, secret)` for the order number and total. That function answers only when the secret matches, and returns only those two values. Without the secret an order id tells a stranger nothing.
+
+Three migrations set this up, and the order matters:
+
+| Step | Migration | When |
+| --- | --- | --- |
+| 1 | `20261219110000_order_checkout_token.sql` adds the secret column | Any time. It only adds. |
+| 2 | `20261219120000_order_brief_lookup.sql` adds the lookup | Any time after step 1. It only adds. |
+| 3 | `20261219130000_orders_private_read.sql` takes away the public key's read access | **Only after the site with this code is live.** |
+
+A site built before this change reads the order back from the table when it saves it. If step 3 is applied while that older site is still live, its bookings fail. The newer site works at every step, so the safe order is: steps 1 and 2, deploy the site, then step 3.
+
 Three Supabase Edge Functions do the work:
 
 - `supabase/functions/order-checkout` opens the payment page.
@@ -69,7 +83,7 @@ Three Supabase Edge Functions do the work:
 
 To switch it on:
 
-1. Apply `supabase/migrations/20261219100000_fix_payments_allowed_values.sql`. Until then the `payments` table refuses the status `captured`. Then apply `supabase/migrations/20261219110000_order_checkout_token.sql`, which adds the column for the order's secret. Do this before deploying the functions: they read that column.
+1. Apply `supabase/migrations/20261219100000_fix_payments_allowed_values.sql`. Until then the `payments` table refuses the status `captured`. Then apply `supabase/migrations/20261219110000_order_checkout_token.sql`, which adds the column for the order's secret. Do this before deploying the functions: they read that column. The other two migrations are described under "Who can read an order" above.
 2. Deploy the functions:
 
    ```sh

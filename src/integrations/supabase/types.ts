@@ -1218,6 +1218,13 @@ export type Database = {
           similarity: number
         }[]
       }
+      order_brief: {
+        Args: { p_id: string; p_token: string }
+        Returns: {
+          order_number: string
+          total_est: number
+        }[]
+      }
       populate_geometry_columns:
         | { Args: { tbl_oid: unknown; use_typmod?: boolean }; Returns: number }
         | { Args: { use_typmod?: boolean }; Returns: string }

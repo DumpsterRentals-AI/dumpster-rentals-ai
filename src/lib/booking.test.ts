@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildOrderNotes, computePricing, formatCurrency, newCheckoutToken, tokenColumnMissing } from "./booking";
+import { buildOrderNotes, computePricing, formatCurrency, randomUuid, tokenColumnMissing } from "./booking";
 
 describe("computePricing", () => {
   it("adds tax on top of the base price", () => {
@@ -73,12 +73,12 @@ describe("buildOrderNotes", () => {
   });
 });
 
-describe("the secret saved with an order", () => {
+describe("the id and secret saved with an order", () => {
   const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 
   it("is a fresh random id each time", () => {
-    const a = newCheckoutToken();
-    const b = newCheckoutToken();
+    const a = randomUuid();
+    const b = randomUuid();
     expect(a).toMatch(UUID);
     expect(b).toMatch(UUID);
     expect(a).not.toBe(b);
@@ -92,7 +92,7 @@ describe("the secret saved with an order", () => {
       value: { getRandomValues: (b: Uint8Array) => real.getRandomValues(b) },
     });
     try {
-      expect(newCheckoutToken()).toMatch(UUID);
+      expect(randomUuid()).toMatch(UUID);
     } finally {
       if (original) Object.defineProperty(globalThis, "crypto", original);
     }

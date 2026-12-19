@@ -171,16 +171,44 @@ export async function fetchPaymentStatus(sessionId: string): Promise<PaymentStat
   }
 }
 
-/** The order's number and total, to show beside the "Pay now" button. */
-export async function fetchOrderBrief(orderId: string): Promise<{ orderNumber: string | null; total: number } | null> {
+export type OrderBrief = { orderNumber: string | null; total: number };
+
+/** Read one row of the reply to "what are this order's number and total?". */
+export function readOrderBrief(data: unknown): OrderBrief | null {
+  const row = (Array.isArray(data) ? data[0] : data) as { order_number?: unknown; total_est?: unknown } | null | undefined;
+  if (!row || typeof row !== "object") return null;
+  const total = Number(row.total_est);
+  if (!Number.isFinite(total) || total < 0) return null;
+  return { orderNumber: typeof row.order_number === "string" && row.order_number ? row.order_number : null, total };
+}
+
+/** Did the database say it has no such lookup yet? */
+export function lookupMissing(error: { code?: string } | null): boolean {
+  return error?.code === "PGRST202";
+}
+
+/**
+ * The order's number and total, for the confirmation and beside the "Pay now"
+ * button. The public key can't read the orders table: it asks the database's
+ * `order_brief` lookup, which answers only for the order's own secret.
+ * Null when it could not be read.
+ */
+export async function fetchOrderBrief(orderId: string, token: string | null): Promise<OrderBrief | null> {
   try {
+    if (isOrderId(token)) {
+      const { data, error } = await supabase.rpc("order_brief", { p_id: orderId, p_token: token });
+      if (!error) return readOrderBrief(data);
+      if (!lookupMissing(error)) return null;
+    }
+    // A database that doesn't have the lookup (or the secret) yet still lets the
+    // public key read these two columns by id. Once it is locked down this read
+    // is refused and the answer is "not known". Safe to delete after that.
     const { data, error } = await supabase
       .from("orders")
       .select("order_number,total_est")
       .eq("id", orderId)
       .maybeSingle();
-    if (error || !data) return null;
-    return { orderNumber: data.order_number ?? null, total: Number(data.total_est) || 0 };
+    return error ? null : readOrderBrief(data);
   } catch {
     return null;
   }

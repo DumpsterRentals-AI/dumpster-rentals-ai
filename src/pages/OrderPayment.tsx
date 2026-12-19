@@ -45,13 +45,6 @@ const OrderPayment = () => {
     enabled: !!sessionId,
     refetchOnWindowFocus: false,
   });
-  const brief = useQuery({
-    queryKey: ["order-brief", orderFromLink],
-    queryFn: () => fetchOrderBrief(orderFromLink as string),
-    enabled: !!orderFromLink,
-    refetchOnWindowFocus: false,
-  });
-
   const orderId = payment.data?.orderId ?? orderFromLink;
   const [saved] = useState(readOrderSummary);
   // Only trust what this tab remembers when it is about this order.
@@ -63,6 +56,12 @@ const OrderPayment = () => {
   });
   // Without it no payment page can be opened: this browser did not place the order, or the tab was closed since.
   const token = summary?.token ?? (handed && handed.orderId === orderId ? handed.token : null);
+  const brief = useQuery({
+    queryKey: ["order-brief", orderFromLink, token],
+    queryFn: () => fetchOrderBrief(orderFromLink as string, token),
+    enabled: !!orderFromLink,
+    refetchOnWindowFocus: false,
+  });
   const orderNumber = payment.data?.orderNumber ?? brief.data?.orderNumber ?? summary?.orderNumber ?? null;
   const total = payment.data?.total ?? brief.data?.total ?? summary?.total ?? null;
 

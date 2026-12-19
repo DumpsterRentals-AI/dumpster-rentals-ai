@@ -5,10 +5,12 @@ import {
   formatMoney,
   isOrderId,
   isSessionId,
+  lookupMissing,
   markOrderPaid,
   problemFromCode,
   problemText,
   readCheckoutStart,
+  readOrderBrief,
   readOrderSummary,
   readPaymentStatus,
   saveOrderSummary,
@@ -133,6 +135,31 @@ describe("readPaymentStatus", () => {
     expect(readPaymentStatus({ status: "refunded", orderId: ORDER_ID, total: 1 })).toBeNull();
     expect(readPaymentStatus({ status: "paid", orderId: "nope", total: 1 })).toBeNull();
     expect(readPaymentStatus({ status: "paid", orderId: ORDER_ID, total: "lots" })).toBeNull();
+  });
+});
+
+describe("the order's number and total", () => {
+  it("reads the lookup's reply, which comes as a list of one", () => {
+    expect(readOrderBrief([{ order_number: "BLZ-0042", total_est: 683.7 }])).toEqual({ orderNumber: "BLZ-0042", total: 683.7 });
+    expect(readOrderBrief({ order_number: "BLZ-0042", total_est: "683.70" })).toEqual({ orderNumber: "BLZ-0042", total: 683.7 });
+  });
+
+  it("answers nothing for a wrong secret, which comes back as an empty list", () => {
+    expect(readOrderBrief([])).toBeNull();
+    expect(readOrderBrief(null)).toBeNull();
+  });
+
+  it("refuses a reply that is not an order", () => {
+    expect(readOrderBrief([{ order_number: "BLZ-0042" }])).toBeNull();
+    expect(readOrderBrief([{ order_number: "BLZ-0042", total_est: -5 }])).toBeNull();
+    expect(readOrderBrief("BLZ-0042")).toBeNull();
+    expect(readOrderBrief([{ order_number: 42, total_est: 10 }])).toEqual({ orderNumber: null, total: 10 });
+  });
+
+  it("only falls back to the old read when the database has no lookup yet", () => {
+    expect(lookupMissing({ code: "PGRST202" })).toBe(true);
+    expect(lookupMissing({ code: "42501" })).toBe(false);
+    expect(lookupMissing(null)).toBe(false);
   });
 });
 

@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { fetchOrderBrief } from "@/lib/payments";
 
 export const PROJECT_TYPES = [
   { value: "residential", label: "Residential" },
@@ -226,8 +227,8 @@ export interface OrderResult {
   checkoutToken: string | null;
 }
 
-/** A fresh secret for one order. Null when this browser can't make a safe random value. */
-export function newCheckoutToken(): string | null {
+/** A fresh random id. Null when this browser can't make a safe random value. */
+export function randomUuid(): string | null {
   const c = typeof crypto !== "undefined" ? crypto : null;
   if (!c) return null;
   if (typeof c.randomUUID === "function") return c.randomUUID();
@@ -246,18 +247,17 @@ export function tokenColumnMissing(error: { code?: string; message?: string } | 
 }
 
 /**
- * Persist a booking: record the converted lead, then create the order. The
- * `quote_requests` id is generated client-side because the public role cannot
- * read that table back; the order is the only row we read back (anon SELECT is
- * permitted on `orders`).
+ * Persist a booking: record the converted lead, then create the order.
+ *
+ * The public key can write these two tables but not read them, so both ids are
+ * made here rather than read back. The order also gets a secret; its number
+ * and total are then fetched through a lookup that answers only for that
+ * secret (see `fetchOrderBrief`).
  */
 export async function submitBooking(s: BookingSubmission): Promise<OrderResult> {
   const pricing = computePricing(s.size.base_price, s.size.tax_rate);
   const debris = s.debrisTypes.length ? s.debrisTypes.join(", ") : "General Waste";
-  const quoteId =
-    typeof crypto !== "undefined" && "randomUUID" in crypto
-      ? crypto.randomUUID()
-      : undefined;
+  const quoteId = randomUuid() ?? undefined;
 
   const { error: quoteError } = await supabase.from("quote_requests").insert({
     ...(quoteId ? { id: quoteId } : {}),
@@ -298,26 +298,31 @@ export async function submitBooking(s: BookingSubmission): Promise<OrderResult> 
     ...(quoteId ? { quote_request_id: quoteId } : {}),
     source: "website",
   };
+  const orderId = randomUuid();
   const save = (token: string | null) =>
     supabase
       .from("orders")
-      .insert(token ? { ...order, checkout_token: token } : order)
-      .select("id,order_number,total_est")
-      .single();
+      .insert({ ...(orderId ? { id: orderId } : {}), ...order, ...(token ? { checkout_token: token } : {}) });
 
-  let checkoutToken = newCheckoutToken();
-  let { data, error } = await save(checkoutToken);
+  // Without an id of our own there is nothing to look the order up by, so no secret either.
+  let checkoutToken = orderId ? randomUuid() : null;
+  let { error } = await save(checkoutToken);
   // A database that has no column for the secret yet still takes the order. It just can't be paid online.
   if (error && checkoutToken && tokenColumnMissing(error)) {
     checkoutToken = null;
-    ({ data, error } = await save(null));
+    ({ error } = await save(null));
   }
-  if (error || !data) throw error ?? new Error("The order was not saved.");
+  if (error) throw error;
+
+  // The order is saved. Nothing below may fail the booking, or the customer would place it twice.
+  const brief = orderId
+    ? ((await fetchOrderBrief(orderId, checkoutToken)) ?? (await fetchOrderBrief(orderId, checkoutToken)))
+    : null;
 
   return {
-    orderId: data.id ?? null,
-    orderNumber: data.order_number ?? "PENDING",
-    total: data.total_est,
-    checkoutToken: data.id ? checkoutToken : null,
+    orderId,
+    orderNumber: brief?.orderNumber ?? "PENDING",
+    total: brief?.total ?? pricing.total,
+    checkoutToken,
   };
 }

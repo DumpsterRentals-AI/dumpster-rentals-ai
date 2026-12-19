@@ -37,7 +37,8 @@ const Items = z.object({
   ),
 });
 
-const allow = rateLimiter(8);
+// 8 a minute for one caller, 30 a minute for everyone together.
+const allow = rateLimiter(8, 30);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });

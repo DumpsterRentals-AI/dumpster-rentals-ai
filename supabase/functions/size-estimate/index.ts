@@ -30,7 +30,8 @@ const Estimate = z.object({
   summary: z.string().describe("One plain sentence describing the job"),
 });
 
-const allow = rateLimiter(5);
+// 5 a minute for one caller, 20 a minute for everyone together.
+const allow = rateLimiter(5, 20);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });

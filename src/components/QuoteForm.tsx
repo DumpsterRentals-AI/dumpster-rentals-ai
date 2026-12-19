@@ -14,7 +14,6 @@ import { business } from "@/config/business";
 import { mapWasteTypesToDb } from "@/lib/debris-types";
 import { getZipPricing } from "@/lib/quote-pricing";
 import { toast } from "sonner";
-import AIProjectAdvisor from "@/components/AIProjectAdvisor";
 
 const wasteTypes = [
   { name: "General Waste", tip: "Household junk, furniture, appliances" },
@@ -100,9 +99,7 @@ const QuoteForm = () => {
   return (
     <div className="space-y-6">
       <div className="relative bg-card rounded-xl border border-border p-6 md:p-8 max-w-2xl mx-auto shadow-lg text-left">
-        <h3 className="text-lg font-bold text-foreground underline underline-offset-4 mb-6">
-          Instant Quote &amp; AI Project Plan
-        </h3>
+        <h3 className="text-lg font-bold text-foreground mb-6">Get an instant price</h3>
 
         <div className="mb-5">
           <span className="text-xs font-bold tracking-wide text-foreground uppercase">
@@ -150,8 +147,7 @@ const QuoteForm = () => {
         <button
           onClick={handleSubmit}
           disabled={loading}
-          className="absolute -bottom-4 right-6 bg-primary hover:bg-primary/90 font-bold text-sm uppercase tracking-wider px-8 py-3 rounded-md shadow-md transition-colors disabled:opacity-50"
-          style={{ color: "#111111" }}
+          className="absolute -bottom-4 right-6 bg-cta text-cta-foreground hover:bg-cta/90 font-bold text-sm uppercase tracking-wider px-8 py-3 rounded-md shadow-md transition-colors disabled:opacity-50"
         >
           {loading ? (
             <Loader2 className="h-4 w-4 animate-spin" />
@@ -210,8 +206,7 @@ const QuoteForm = () => {
                     to={`/book?zip=${zip}&size=${size_yards}&debris=${encodeURIComponent(
                       selected.join(",")
                     )}`}
-                    className="mt-2 inline-flex items-center justify-center rounded-md bg-primary px-4 py-1.5 text-sm font-bold transition-colors hover:bg-primary/90"
-                    style={{ color: "#111111" }}
+                    className="mt-2 inline-flex items-center justify-center rounded-md bg-cta px-4 py-1.5 text-sm font-bold text-cta-foreground transition-colors hover:bg-cta/90"
                   >
                     Book Now
                   </Link>
@@ -233,14 +228,18 @@ const QuoteForm = () => {
               for a custom quote.
             </p>
           )}
+          {result.sizes && result.sizes.length > 0 && (
+            <p className="mt-4 text-sm text-muted-foreground text-center">
+              Not sure which size?{" "}
+              <Link to="/size-helper" className="font-semibold text-primary hover:underline">
+                The size helper works it out from your project
+              </Link>
+              .
+            </p>
+          )}
         </div>
       )}
 
-      <AIProjectAdvisor
-        zipCode={zip}
-        wasteTypes={selected}
-        quoteOptions={result?.serviceable ? result.sizes : undefined}
-      />
     </div>
   );
 };

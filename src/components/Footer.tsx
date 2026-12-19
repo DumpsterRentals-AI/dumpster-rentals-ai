@@ -6,28 +6,31 @@ const Footer = () => {
       <div className="container mx-auto px-4">
         <div className="grid md:grid-cols-3 gap-8 text-muted-foreground">
           <div className="text-primary">
-            <h3 className="text-lg font-bold text-primary mb-3">DumpsterRentals.AI</h3>
-            <p className="text-sm">AI-guided dumpster quote planning with transparent local pricing and practical disposal guidance.</p>
+            <h3 className="text-lg font-bold text-foreground mb-3">DumpsterRentals.AI</h3>
+            <p className="text-sm text-muted-foreground">Dumpster rental with live local pricing, a size helper that draws it to scale, and online booking.</p>
           </div>
           <div>
-            <h4 className="font-semibold mb-3 text-primary">Quick Links</h4>
+            <h4 className="font-semibold mb-3 text-foreground">Quick Links</h4>
             <div className="flex flex-col gap-2 text-sm">
-              <a href="/dumpster-sizes" className="transition-colors text-primary">
+              <a href="/size-helper" className="transition-colors text-primary hover:underline">
+                Size Helper
+              </a>
+              <a href="/dumpster-sizes" className="transition-colors text-primary hover:underline">
                 Dumpster Sizes
               </a>
-              <a href="/job-type" className="transition-colors text-primary">
+              <a href="/job-type" className="transition-colors text-primary hover:underline">
                 Job Type
               </a>
-              <a href="/faqs" className="transition-colors text-primary">
+              <a href="/faqs" className="transition-colors text-primary hover:underline">
                 FAQs
               </a>
-              <a href="/contact" className="transition-colors text-primary">
+              <a href="/contact" className="transition-colors text-primary hover:underline">
                 Contact
               </a>
             </div>
           </div>
           <div className="text-primary">
-            <h4 className="font-semibold mb-3 text-primary">Contact Us</h4>
+            <h4 className="font-semibold mb-3 text-foreground">Contact Us</h4>
             <p className="text-sm">
               Email:{" "}
               <a href={`mailto:${business.mailto}`} className="hover:underline">
@@ -36,7 +39,7 @@ const Footer = () => {
             </p>
           </div>
         </div>
-        <div className="border-t border-border mt-8 pt-6 text-center text-sm text-secondary-foreground">
+        <div className="border-t border-border mt-8 pt-6 text-center text-sm text-muted-foreground">
           © 2025 DumpsterRentals.AI. All rights reserved.
         </div>
       </div>

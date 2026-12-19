@@ -6,25 +6,25 @@
  * not guarantees — the driver makes the final call on site.
  */
 
+import { SIZES, SIZE_YARDS, getSize } from "@/lib/dumpster-sizes";
+
 export type DumpsterDims = { length: number; width: number; height: number };
 
-/** Outside dimensions per size. Keep in sync with the size detail pages. */
-export const DUMPSTER_DIMS: Record<number, DumpsterDims> = {
-  10: { length: 13, width: 8, height: 3.5 },
-  15: { length: 16, width: 8, height: 4 },
-  20: { length: 22, width: 8, height: 3.5 },
-  30: { length: 22, width: 8, height: 5.5 },
-  40: { length: 22, width: 8, height: 8 },
-};
+/** Outside dimensions per size, read from the shared size file. */
+export const DUMPSTER_DIMS: Record<number, DumpsterDims> = Object.fromEntries(
+  SIZES.map((s) => [s.yd, { length: s.length, width: s.width, height: s.height }]),
+);
 
-export const DUMPSTER_SIZES = Object.keys(DUMPSTER_DIMS).map(Number);
+export const DUMPSTER_SIZES = SIZE_YARDS;
 
 /** Width the delivery truck needs to back in. */
 export const TRUCK_WIDTH_FT = 10.5;
 /** Space behind the dumpster to swing the rear door fully open for walk-in loading. */
 export const DOOR_SWING_FT = 8;
 /** Overhead room the truck needs to tilt its bed and roll the dumpster off. */
-export const OVERHEAD_CLEARANCE_FT = 23;
+export const OVERHEAD_CLEARANCE_FT = 25;
+/** How the overhead clearance is described to customers. */
+export const OVERHEAD_CLEARANCE_TEXT = "25 to 30 ft";
 /** Straight run the truck needs in front of the drop spot (truck + dumpster). */
 export const TRUCK_APPROACH_FT = 60;
 /** A typical parked car, used for "can I still park?" checks and as a scale reference. */
@@ -46,7 +46,8 @@ export type FitResult = {
 };
 
 export function getDims(sizeYards: number): DumpsterDims {
-  return DUMPSTER_DIMS[sizeYards] ?? DUMPSTER_DIMS[20];
+  const s = getSize(sizeYards);
+  return { length: s.length, width: s.width, height: s.height };
 }
 
 const ft = (n: number) => `${Math.round(n * 10) / 10} ft`;
@@ -142,28 +143,91 @@ export type Surface = "concrete" | "asphalt" | "pavers" | "gravel" | "grass";
 export type Slope = "flat" | "slight" | "steep";
 export type SidePosition = "left" | "center" | "right";
 export type DepthPosition = "house" | "middle" | "street";
+/** Where the dumpster will sit. */
+export type SpotType = "driveway" | "street" | "yard";
+
+export const SPOT_LABELS: Record<SpotType, string> = {
+  driveway: "Driveway",
+  street: "Street",
+  yard: "Yard or lot",
+};
+
+/**
+ * Street-permit notes for the areas we serve. These say who to ask, not what it
+ * costs: fees and rules change, so the customer confirms with the office named.
+ */
+export const PERMIT_AREAS = {
+  alexandria: {
+    label: "City of Alexandria",
+    note: "City of Alexandria: a right-of-way permit is required for a dumpster on the street.",
+  },
+  arlington: {
+    label: "Arlington County",
+    note: "Arlington County: the county issues a container permit for dumpsters on the street.",
+  },
+  fairfax: {
+    label: "Fairfax County",
+    note: "Fairfax County: most streets are state-maintained, so ask the county and VDOT what is needed.",
+  },
+  loudoun: {
+    label: "Loudoun County",
+    note: "Loudoun County: ask the county or your town office what is needed.",
+  },
+  princeWilliam: {
+    label: "Prince William County",
+    note: "Prince William County: ask the county what is needed.",
+  },
+  other: {
+    label: "Somewhere else",
+    note: "Ask your city or county public works office what is needed.",
+  },
+} as const;
+
+export type PermitArea = keyof typeof PERMIT_AREAS;
 
 export type SiteFactors = {
+  spot: SpotType;
+  /** Only used for street placement. */
+  permitArea: PermitArea | "";
   surface: Surface;
   slope: Slope;
   overheadObstacles: boolean;
+  lowOverhang: boolean;
   needGarageAccess: boolean;
   narrowEntry: boolean;
+  sharedAccess: boolean;
+  walkInLoading: boolean;
   hoa: boolean;
   side: SidePosition;
   depth: DepthPosition;
 };
 
 export const DEFAULT_FACTORS: SiteFactors = {
+  spot: "driveway",
+  permitArea: "",
   surface: "concrete",
   slope: "flat",
   overheadObstacles: false,
+  lowOverhang: false,
   needGarageAccess: false,
   narrowEntry: false,
+  sharedAccess: false,
+  walkInLoading: false,
   hoa: false,
   side: "center",
   depth: "middle",
 };
+
+/** The tick boxes shown under "Anything else about the spot?", in display order. */
+export const SITE_FLAGS = [
+  ["overheadObstacles", "Power lines or tree limbs above it"],
+  ["lowOverhang", "Low roof edge, carport or basketball hoop nearby"],
+  ["needGarageAccess", "I need to get cars in or out while it's here"],
+  ["narrowEntry", "Gate, narrow entrance or tight turn off the street"],
+  ["sharedAccess", "Shared driveway or neighbor access"],
+  ["walkInLoading", "I want to walk debris in through the rear door"],
+  ["hoa", "HOA or condo rules apply"],
+] as const satisfies ReadonlyArray<readonly [keyof SiteFactors, string]>;
 
 export const SURFACE_LABELS: Record<Surface, string> = {
   concrete: "Concrete",
@@ -183,7 +247,15 @@ export const SLOPE_LABELS: Record<Slope, string> = {
 export function siteAdvice(f: SiteFactors, fit: FitResult): string[] {
   const tips: string[] = [];
 
-  if (f.surface === "asphalt") {
+  if (f.spot === "street") {
+    tips.push("A dumpster on the street usually needs a permit before delivery, and getting it is up to you.");
+    if (f.permitArea) tips.push(PERMIT_AREAS[f.permitArea].note);
+    tips.push("Keep it clear of hydrants, crosswalks and neighbors' driveways.");
+  } else if (f.spot === "yard") {
+    tips.push(
+      "Soft ground is risky: a loaded truck can sink or leave deep ruts, and drivers may refuse if it's wet. Pavement is safer, so ask us first.",
+    );
+  } else if (f.surface === "asphalt") {
     tips.push(
       "Asphalt can dent under a loaded dumpster, especially in hot weather. Lay plywood or 2x10 boards under the rollers — ask us and the driver can place it on boards you set out.",
     );
@@ -211,11 +283,15 @@ export function siteAdvice(f: SiteFactors, fit: FitResult): string[] {
 
   if (f.overheadObstacles) {
     tips.push(
-      `The truck tilts its bed to unload and needs about ${OVERHEAD_CLEARANCE_FT} ft of open sky. Pick a spot clear of wires, tree limbs and roof overhangs.`,
+      `The truck tilts its bed to unload and needs about ${OVERHEAD_CLEARANCE_TEXT} of open sky. Pick a spot clear of wires, tree limbs and roof overhangs.`,
     );
   }
 
-  if (f.needGarageAccess && fit.spareWidth < CAR_LANE_FT) {
+  if (f.lowOverhang) {
+    tips.push("Keep the dumpster and the truck's path well clear of the low roof edge, carport or hoop.");
+  }
+
+  if (f.spot === "driveway" && f.needGarageAccess && fit.spareWidth < CAR_LANE_FT) {
     tips.push(
       "You said you need to get vehicles in and out, but there isn't room to drive past. Park the cars you need on the street before delivery day.",
     );
@@ -229,8 +305,20 @@ export function siteAdvice(f: SiteFactors, fit: FitResult): string[] {
     );
   }
 
+  if (f.sharedAccess) {
+    tips.push("Shared access: get your neighbor's OK first, and don't block their side.");
+  }
+
+  if (f.walkInLoading) {
+    tips.push(
+      f.spot === "driveway" && fit.spareLength < DOOR_SWING_FT
+        ? `To walk debris in, the rear door needs about ${DOOR_SWING_FT} ft to swing open and there isn't that much room here. Plan to load over the sides, or pick a smaller size.`
+        : `Walk-in loading: the rear door swings open wide, so leave about ${DOOR_SWING_FT} ft of clear space behind it.`,
+    );
+  }
+
   if (f.hoa) {
-    tips.push("Check your HOA rules first — some limit how long a dumpster can sit or require approval.");
+    tips.push("Check your HOA or condo rules first — some limit where a dumpster can sit and for how long, or require approval.");
   }
 
   return tips;
@@ -243,19 +331,30 @@ export function placementSummary(
   drivewayWidth: number,
   f: SiteFactors,
 ): string {
-  const side = { left: "left side", center: "centered", right: "right side" }[f.side];
-  const depth = { house: "near the house", middle: "middle of driveway", street: "near the street" }[
-    f.depth
-  ];
-  const parts = [
-    `Driveway approx. ${drivewayLength} ft long x ${drivewayWidth} ft wide`,
-    `${SURFACE_LABELS[f.surface].toLowerCase()}`,
-    `${SLOPE_LABELS[f.slope].toLowerCase()}`,
-    `preferred spot: ${side}, ${depth}`,
-  ];
+  const parts: string[] = [];
+  if (f.spot === "street") {
+    parts.push("Place on the street");
+    if (f.permitArea) parts.push(`permit area: ${PERMIT_AREAS[f.permitArea].label}`);
+  } else if (f.spot === "yard") {
+    parts.push("Place in the yard or lot (off pavement)");
+  } else {
+    const side = { left: "left side", center: "centered", right: "right side" }[f.side];
+    const depth = { house: "near the house", middle: "middle of driveway", street: "near the street" }[
+      f.depth
+    ];
+    parts.push(
+      `Driveway approx. ${drivewayLength} ft long x ${drivewayWidth} ft wide`,
+      SURFACE_LABELS[f.surface].toLowerCase(),
+      `preferred spot: ${side}, ${depth}`,
+    );
+  }
+  parts.push(SLOPE_LABELS[f.slope].toLowerCase());
   if (f.overheadObstacles) parts.push("overhead wires/branches nearby");
+  if (f.lowOverhang) parts.push("low roof edge, carport or hoop nearby");
   if (f.needGarageAccess) parts.push("needs garage/vehicle access kept clear");
   if (f.narrowEntry) parts.push("narrow entry, gate or tight turn");
-  if (f.hoa) parts.push("HOA community");
+  if (f.sharedAccess) parts.push("shared driveway or neighbor access");
+  if (f.walkInLoading) parts.push("wants to load through the rear door");
+  if (f.hoa) parts.push("HOA or condo rules apply");
   return `${sizeYards}-yd dumpster. ${parts.join("; ")}.`;
 }

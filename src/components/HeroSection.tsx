@@ -1,22 +1,31 @@
+import { Link } from "react-router-dom";
+import { Ruler } from "lucide-react";
 import QuoteForm from "@/components/QuoteForm";
 import { useCity } from "@/context/CityContext";
 
 const HeroSection = () => {
   const { city } = useCity();
+  // "Northern Virginia" already names the state.
+  const place = /virginia/i.test(city) ? city : `${city}, VA`;
 
   return (
-    <section className="py-16 md:py-24 relative overflow-hidden bg-secondary-foreground">
-      <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 60% 50% at 50% 40%, hsl(156 59% 53% / 0.08), transparent)' }} />
-      <div className="container mx-auto px-4 text-center relative z-10">
-        <h1 className="text-3xl md:text-5xl font-bold mb-4 max-w-3xl mx-auto leading-tight text-primary">
-          AI-Guided Dumpster Rental in {city}, VA
+    <section className="py-14 md:py-20 bg-hero">
+      <div className="container mx-auto px-4 text-center">
+        <h1 className="text-3xl md:text-5xl font-bold mb-4 max-w-3xl mx-auto leading-tight text-foreground">
+          Dumpster Rental in <span className="text-primary">{place}</span>
         </h1>
-        <p className="text-base md:text-lg max-w-2xl mx-auto mb-10 text-muted-foreground">
-          Check local pricing, then generate a project-specific AI plan with size guidance,
-          disposal alerts, and next steps before you schedule.
+        <p className="text-base md:text-lg max-w-2xl mx-auto mb-8 text-muted-foreground">
+          See your local price in seconds, check the dumpster fits your driveway, and book online.
         </p>
 
         <QuoteForm />
+
+        <p className="mt-10 text-sm text-muted-foreground">
+          Not sure what size you need?{" "}
+          <Link to="/size-helper" className="inline-flex items-center gap-1 font-semibold text-primary hover:underline">
+            <Ruler className="h-4 w-4" /> Use the size helper
+          </Link>
+        </p>
       </div>
     </section>
   );

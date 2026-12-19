@@ -15,6 +15,105 @@ export const TIME_PREFERENCES = [
   { value: "afternoon", label: "Afternoon (12pm – 5pm)" },
 ] as const;
 
+/** How long the customer expects to keep the dumpster. Saved with the order as a note. */
+export const KEEP_DAY_OPTIONS = [7, 10, 14] as const;
+
+export const DEADLINE_OPTIONS = [
+  "Contractor starts that day",
+  "Moving or closing date",
+  "Event at the property",
+  "HOA or city time limit",
+] as const;
+
+export const CUSTOMER_TYPES = ["Homeowner", "Contractor"] as const;
+export type CustomerType = (typeof CUSTOMER_TYPES)[number];
+
+/** What the customer agrees to about the drop spot before ordering. */
+export const SPOT_CLEAR_TEXT =
+  "The spot I chose will be clear and reachable on delivery day, and the driver may set the dumpster in the closest safe place if it isn't.";
+
+export type OrderNoteExtras = {
+  /** Free-text placement notes typed by the customer or filled by the fit checker. */
+  placementNotes?: string;
+  keepDays?: number | null;
+  /** Rental days included in the price, to show whether the customer wants longer. */
+  includedDays?: number | null;
+  deadline?: string;
+  customerType?: string;
+  spotConfirmedClear?: boolean;
+  /** Labels of restricted items the customer flagged in the size helper. */
+  flaggedItems?: string[];
+  /** One-line load estimate from the size helper. */
+  loadSummary?: string;
+};
+
+/**
+ * Fold the extra booking answers into the order's placement notes, so the
+ * dispatcher and driver see them without a database change.
+ */
+export function buildOrderNotes(extras: OrderNoteExtras): string {
+  const lines: string[] = [];
+  const notes = extras.placementNotes?.trim();
+  if (notes) lines.push(notes);
+
+  const details: string[] = [];
+  if (extras.customerType) details.push(`Customer type: ${extras.customerType}`);
+  if (extras.keepDays) {
+    const included = extras.includedDays;
+    const longer = included != null && extras.keepDays > included;
+    details.push(
+      `Expects to keep it: about ${extras.keepDays} days${
+        longer ? ` (price includes ${included}; confirm extra days)` : ""
+      }`,
+    );
+  }
+  if (extras.deadline?.trim()) details.push(`Deadline: ${extras.deadline.trim()}`);
+  if (extras.loadSummary?.trim()) details.push(`Load estimate: ${extras.loadSummary.trim()}`);
+  if (extras.flaggedItems?.length) details.push(`Customer flagged: ${extras.flaggedItems.join("; ")}`);
+  if (extras.spotConfirmedClear) details.push("Customer confirmed the spot will be clear and reachable");
+
+  if (details.length) {
+    if (lines.length) lines.push("");
+    lines.push("Booking details:", ...details.map((d) => `- ${d}`));
+  }
+  return lines.join("\n");
+}
+
+/** Key used to pass the size helper's plan to the booking page in this browser tab. */
+export const HELPER_HANDOFF_KEY = "dra-size-helper-plan";
+
+/** The plan the size helper hands to the booking page. */
+export type HelperHandoff = {
+  sizeYards: number;
+  /** One of the booking project types. */
+  projectType?: ProjectType;
+  placementNotes?: string;
+  streetPlacement?: boolean;
+  flaggedItems?: string[];
+  loadSummary?: string;
+  /** Waste types to pre-tick on the booking form. */
+  debris?: string[];
+};
+
+export function saveHelperHandoff(plan: HelperHandoff): void {
+  try {
+    sessionStorage.setItem(HELPER_HANDOFF_KEY, JSON.stringify(plan));
+  } catch {
+    // Private browsing can block storage. The size still travels in the link.
+  }
+}
+
+export function readHelperHandoff(): HelperHandoff | null {
+  try {
+    const raw = sessionStorage.getItem(HELPER_HANDOFF_KEY);
+    if (!raw) return null;
+    const plan = JSON.parse(raw) as HelperHandoff;
+    return plan && typeof plan.sizeYards === "number" ? plan : null;
+  } catch {
+    return null;
+  }
+}
+
 export interface SizeOption {
   size_yards: number;
   base_price: number;

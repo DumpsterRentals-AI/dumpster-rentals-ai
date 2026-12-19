@@ -8,19 +8,19 @@ const states = [
 
 const ServiceAreaSection = () => {
   return (
-    <section className="bg-surface py-16 md:py-20">
-      <div className="container mx-auto px-4 text-secondary-foreground">
-        <h2 className="text-2xl font-bold text-center mb-12 md:text-4xl text-primary">
+    <section className="bg-background py-16 md:py-20">
+      <div className="container mx-auto px-4 text-foreground">
+        <h2 className="text-2xl font-bold text-center mb-12 md:text-4xl text-foreground">
           Service Areas
         </h2>
         <div className="max-w-4xl mx-auto grid md:grid-cols-2 gap-10 items-start">
           <div>
-            <p className="mb-4 text-sm text-secondary-foreground">
+            <p className="mb-4 text-sm text-foreground">
               We proudly serve dumpster rental customers across {states.length} states — and growing.
             </p>
             <div className="grid grid-cols-2 gap-x-6 gap-y-1">
               {states.map((s) =>
-              <p key={s} className="text-sm py-1 border-b border-border text-secondary-foreground">
+              <p key={s} className="text-sm py-1 border-b border-border text-foreground">
                   {s}
                 </p>
               )}
@@ -30,8 +30,8 @@ const ServiceAreaSection = () => {
             <div className="bg-surface rounded-xl p-8 w-full aspect-[4/3] flex items-center justify-center text-primary">
               <div className="text-center">
                 <div className="text-6xl mb-3">🗺️</div>
-                <p className="text-lg font-semibold text-secondary-foreground">{states.length} States</p>
-                <p className="text-sm text-secondary-foreground">& Expanding Nationwide</p>
+                <p className="text-lg font-semibold text-foreground">{states.length} States</p>
+                <p className="text-sm text-foreground">& Expanding Nationwide</p>
               </div>
             </div>
           </div>

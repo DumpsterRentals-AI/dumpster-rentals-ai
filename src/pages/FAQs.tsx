@@ -1,9 +1,36 @@
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import QuoteForm from "@/components/QuoteForm";
+import type { ReactNode } from "react";
+import { Link } from "react-router-dom";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
+import { SIZES } from "@/lib/dumpster-sizes";
+import { RESTRICTED_ITEMS } from "@/lib/size-helper/restricted";
 
-const faqSections = [
+const helperLink = (
+  <Link to="/size-helper" className="font-medium text-primary hover:underline">
+    size helper
+  </Link>
+);
+
+/** Built from the same list the size helper uses, so the two never disagree. */
+const restrictedAnswer = (
+  <div className="space-y-3">
+    <p>Some things can't go in a dumpster, and some need a word with us first:</p>
+    <ul className="list-disc pl-5 space-y-1.5">
+      {RESTRICTED_ITEMS.map((item) => (
+        <li key={item.id}>
+          <strong className="text-foreground">{item.label}:</strong> {item.note}
+        </li>
+      ))}
+    </ul>
+    <p>Asbestos and other hazardous materials are never allowed.</p>
+  </div>
+);
+
+type Faq = { q: string; a: ReactNode };
+
+const faqSections: Array<{ title: string; items: Faq[] }> = [
   {
     title: "Ordering & Pricing",
     items: [
@@ -16,8 +43,27 @@ const faqSections = [
   {
     title: "Sizing & Weight",
     items: [
-      { q: "How do I choose the right dumpster size?", a: "Check our Dumpster Sizes section for detailed descriptions and dimensions. As a rule of thumb, a 10-yard is great for a garage cleanout, a 20-yard handles most remodels, and 30–40-yard dumpsters are best for large construction or commercial projects." },
-      { q: "How many tons can I put in my dumpster?", a: "Each dumpster size comes with an included weight allowance ranging from 2 tons (10-yard) up to 5 tons (40-yard). You can find the exact allowance on each size card." },
+      {
+        q: "How do I choose the right dumpster size?",
+        a: (
+          <>
+            The {helperLink} works it out from your project, a description or a list of items, and draws the result to
+            scale. As a rule of thumb, a 10-yard is great for a garage cleanout, a 20-yard handles most remodels, and
+            30–40-yard dumpsters are best for large construction or commercial projects.
+          </>
+        ),
+      },
+      {
+        q: "Will it fit in my driveway?",
+        a: (
+          <>
+            Our dumpsters are {SIZES[0].width} ft wide and from {SIZES[0].length} to {SIZES[SIZES.length - 1].length} ft
+            long. Enter rough driveway measurements in the {helperLink} to see a to-scale, top-down drawing, including
+            room for the truck and the rear door.
+          </>
+        ),
+      },
+      { q: "How many tons can I put in my dumpster?", a: `Every price includes a weight allowance that depends on the size and your ZIP, and you'll see it before you book. As a guide, typical loads run from ${SIZES[0].typicalTons} tons in a ${SIZES[0].yd}-yard to ${SIZES[SIZES.length - 1].typicalTons} tons in a ${SIZES[SIZES.length - 1].yd}-yard.` },
       { q: "Will I be billed for extra weight?", a: "Yes. If your debris exceeds the included weight allowance, you'll be charged a per-ton overage fee. We'll notify you of the exact rate before you book so there are no surprises." },
       { q: "How is the weight of my debris determined?", a: "Your dumpster is weighed at a certified scale facility after pickup. You'll receive a weight ticket as part of your final invoice." },
     ],
@@ -26,7 +72,7 @@ const faqSections = [
     title: "Delivery & Rental Period",
     items: [
       { q: "How far in advance do I need to order?", a: "We recommend booking at least 24–48 hours in advance, though same-day and next-day delivery is often available depending on your area." },
-      { q: "How long can I keep the dumpster?", a: "Rental periods range from 7 to 14 days depending on the dumpster size. Extensions are available if you need more time." },
+      { q: "How long can I keep the dumpster?", a: "Your rental period is shown with your price before you book. Extensions are available if you need more time." },
       { q: "What if I need it longer or shorter than expected?", a: "No problem. You can request an early pickup at no extra charge, or extend your rental for a small daily fee. Just contact us to adjust your schedule." },
       { q: "Is someone required to be present at delivery?", a: "Not necessarily. As long as the placement location is accessible and clearly communicated during booking, our driver can drop off the dumpster without anyone present." },
     ],
@@ -34,7 +80,7 @@ const faqSections = [
   {
     title: "Rules & Restrictions",
     items: [
-      { q: "What materials are prohibited?", a: "Hazardous materials such as paint, chemicals, batteries, tires, and asbestos are not allowed. A full list of prohibited items is provided during the booking process." },
+      { q: "What can't go in the dumpster?", a: restrictedAnswer },
       { q: "Do I need a permit?", a: "If the dumpster is placed on your private property (driveway, yard), a permit is typically not required. Placing it on a public street or sidewalk may require a local permit — we can help you navigate that." },
       { q: "Will the dumpster damage my driveway?", a: "We take precautions to protect your property. Placing plywood under the dumpster is a common practice, and our drivers are trained to position the container carefully." },
       { q: "What if my dumpster is full and I need another?", a: "Just let us know! We can schedule a swap — we'll pick up the full dumpster and drop off an empty one so your project keeps moving." },

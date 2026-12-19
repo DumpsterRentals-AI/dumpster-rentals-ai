@@ -14,6 +14,7 @@ import DumpsterSizes from "./pages/DumpsterSizes";
 import DumpsterSizeDetail from "./pages/DumpsterSizeDetail";
 import JobType from "./pages/JobType";
 import Book from "./pages/Book";
+import SizeHelper from "./pages/SizeHelper";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -36,6 +37,7 @@ const App = () => (
           <Route path="/dumpster-sizes/:size" element={<DumpsterSizeDetail />} />
           <Route path="/job-type" element={<JobType />} />
           <Route path="/book" element={<Book />} />
+          <Route path="/size-helper" element={<SizeHelper />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>

@@ -4,12 +4,14 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import {
+  CalendarPlus,
   CheckCircle,
   Loader2,
   XCircle,
   Truck,
   ArrowLeft,
   Phone,
+  Ruler,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
@@ -28,16 +30,23 @@ import {
 } from "@/components/ui/select";
 import { toast } from "sonner";
 import {
+  CUSTOMER_TYPES,
+  DEADLINE_OPTIONS,
+  KEEP_DAY_OPTIONS,
   PROJECT_TYPES,
+  SPOT_CLEAR_TEXT,
   TIME_PREFERENCES,
   type ProjectType,
   type SizeOption,
+  buildOrderNotes,
   computePricing,
   fetchSizeOptions,
   formatCurrency,
   isServiceable,
+  readHelperHandoff,
   submitBooking,
 } from "@/lib/booking";
+import { downloadCalendar } from "@/lib/size-helper/calendar";
 
 const wasteTypes = [
   "General Waste",
@@ -76,6 +85,10 @@ const bookingSchema = z.object({
   timePreference: z.string().optional(),
   placementNotes: z.string().optional(),
   streetPermitNeeded: z.boolean(),
+  keepDays: z.string(),
+  deadline: z.string(),
+  customerType: z.enum(CUSTOMER_TYPES),
+  spotClear: z.boolean().refine((v) => v, "Please confirm the spot will be clear."),
 });
 
 type BookingFormValues = z.infer<typeof bookingSchema>;
@@ -91,6 +104,10 @@ const Book = () => {
     .map((d) => d.trim())
     .filter((d) => wasteTypes.includes(d));
   const initialProject = (params.get("project") ?? "residential") as ProjectType;
+  // The plan the size helper saved for this tab, if the customer came from there.
+  const [handoff] = useState(() => (params.get("from") === "helper" ? readHelperHandoff() : null));
+  // The helper already covered the spot, so the checker stays folded until asked for.
+  const [showChecker, setShowChecker] = useState(!handoff?.placementNotes);
 
   const [zip, setZip] = useState(initialZip);
   const [zipInput, setZipInput] = useState(initialZip);
@@ -117,8 +134,12 @@ const Book = () => {
       projectType: projectTypeValues.includes(initialProject) ? initialProject : "residential",
       deliveryDate: "",
       timePreference: "any",
-      placementNotes: "",
-      streetPermitNeeded: false,
+      placementNotes: handoff?.placementNotes ?? "",
+      streetPermitNeeded: handoff?.streetPlacement ?? false,
+      keepDays: "10",
+      deadline: "none",
+      customerType: "Homeowner",
+      spotClear: false,
     },
   });
 
@@ -193,7 +214,17 @@ const Book = () => {
         address: v.address,
         deliveryDate: v.deliveryDate,
         timePreference: v.timePreference,
-        placementNotes: v.placementNotes || undefined,
+        placementNotes:
+          buildOrderNotes({
+            placementNotes: v.placementNotes,
+            customerType: v.customerType,
+            keepDays: Number(v.keepDays),
+            includedDays: selectedSize.rental_period_days,
+            deadline: v.deadline === "none" ? "" : v.deadline,
+            loadSummary: handoff?.loadSummary,
+            flaggedItems: handoff?.flaggedItems,
+            spotConfirmedClear: v.spotClear,
+          }) || undefined,
         streetPermitNeeded: v.streetPermitNeeded,
       });
       setOrderResult(result);
@@ -207,6 +238,20 @@ const Book = () => {
   };
 
   const values = form.getValues();
+  const keepDays = Number(form.watch("keepDays"));
+  const includedDays = selectedSize?.rental_period_days ?? null;
+
+  const saveCalendar = () => {
+    if (!selectedSize || !orderResult) return;
+    const saved = downloadCalendar({
+      deliveryDay: values.deliveryDate,
+      rentalDays: includedDays ?? keepDays,
+      sizeName: `${selectedSize.size_yards} yard`,
+      spot: values.streetPermitNeeded ? "street" : "driveway",
+      orderNumber: orderResult.orderNumber,
+    });
+    if (!saved) toast.error("We couldn't create the calendar file.");
+  };
 
   return (
     <div className="min-h-screen bg-background">
@@ -226,7 +271,7 @@ const Book = () => {
         {/* CONFIRMATION */}
         {step === "done" && orderResult ? (
           <div className="bg-card border border-border rounded-xl p-8 md:p-10 text-center shadow-lg">
-            <CheckCircle className="h-14 w-14 text-primary mx-auto mb-4" />
+            <CheckCircle className="h-14 w-14 text-ok mx-auto mb-4" />
             <h1 className="text-2xl md:text-3xl font-bold text-foreground mb-2">Order Confirmed!</h1>
             <p className="text-muted-foreground mb-6">
               Thanks, {values.customerName.split(" ")[0]}. We've received your booking and will
@@ -254,9 +299,14 @@ const Book = () => {
                 <span className="text-foreground font-medium">{values.deliveryDate}</span>
               </div>
             </div>
-            <Link to="/">
-              <Button className="font-bold">Back to Home</Button>
-            </Link>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+              <Button variant="outline" className="font-semibold" onClick={saveCalendar}>
+                <CalendarPlus /> Add delivery and pickup to my calendar
+              </Button>
+              <Button className="font-bold" asChild>
+                <Link to="/">Back to Home</Link>
+              </Button>
+            </div>
           </div>
         ) : (
           <>
@@ -279,6 +329,26 @@ const Book = () => {
 
             {step === "details" && (
               <form onSubmit={goToReview} className="space-y-8">
+                {handoff ? (
+                  <div className="flex gap-3 rounded-xl border border-border bg-secondary p-4 text-sm">
+                    <Ruler className="h-5 w-5 shrink-0 text-primary" />
+                    <div>
+                      <p className="font-semibold text-secondary-foreground">From the size helper</p>
+                      {handoff.loadSummary && <p className="text-foreground">{handoff.loadSummary}</p>}
+                      {handoff.flaggedItems?.length ? (
+                        <p className="text-foreground">Flagged items: {handoff.flaggedItems.join(", ")}</p>
+                      ) : null}
+                    </div>
+                  </div>
+                ) : (
+                  <p className="text-center text-sm text-muted-foreground">
+                    Not sure which size?{" "}
+                    <Link to="/size-helper" className="font-semibold text-primary hover:underline">
+                      Use the size helper first
+                    </Link>
+                    .
+                  </p>
+                )}
                 {/* ZIP + size selection */}
                 <section className="bg-card border border-border rounded-xl p-6">
                   <h2 className="text-lg font-bold text-foreground mb-4">1. Choose your dumpster</h2>
@@ -349,7 +419,7 @@ const Book = () => {
                             onClick={() => setSelectedSize(opt)}
                             className={`rounded-lg border p-4 text-center transition-colors ${
                               active
-                                ? "border-primary bg-primary/10"
+                                ? "border-primary bg-secondary"
                                 : "border-border bg-background hover:border-primary/60"
                             }`}
                           >
@@ -391,7 +461,7 @@ const Book = () => {
                 {/* Project + schedule */}
                 <section className="bg-card border border-border rounded-xl p-6">
                   <h2 className="text-lg font-bold text-foreground mb-4">2. Project &amp; schedule</h2>
-                  <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label className="text-xs uppercase tracking-wide">Project type</Label>
                       <Select
@@ -445,13 +515,74 @@ const Book = () => {
                         </SelectContent>
                       </Select>
                     </div>
+                    <div>
+                      <Label className="text-xs uppercase tracking-wide">How long do you expect to need it?</Label>
+                      <Select value={form.watch("keepDays")} onValueChange={(v) => form.setValue("keepDays", v)}>
+                        <SelectTrigger className="mt-1 bg-background">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {KEEP_DAY_OPTIONS.map((d) => (
+                            <SelectItem key={d} value={String(d)}>
+                              About {d} days
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      {includedDays != null && (
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {keepDays > includedDays
+                            ? `Your price includes ${includedDays} days. We'll confirm the extra days with you before delivery.`
+                            : `Your price includes ${includedDays} days.`}
+                        </p>
+                      )}
+                    </div>
+                    <div>
+                      <Label className="text-xs uppercase tracking-wide">Any deadline?</Label>
+                      <Select value={form.watch("deadline")} onValueChange={(v) => form.setValue("deadline", v)}>
+                        <SelectTrigger className="mt-1 bg-background">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="none">No deadline</SelectItem>
+                          {DEADLINE_OPTIONS.map((d) => (
+                            <SelectItem key={d} value={d}>
+                              {d}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="sm:col-span-2">
+                      <Label className="text-xs uppercase tracking-wide">I am a</Label>
+                      <div className="mt-1 grid grid-cols-2 gap-2 max-w-sm">
+                        {CUSTOMER_TYPES.map((type) => {
+                          const active = form.watch("customerType") === type;
+                          return (
+                            <button
+                              key={type}
+                              type="button"
+                              aria-pressed={active}
+                              onClick={() => form.setValue("customerType", type)}
+                              className={`rounded-lg border px-3 py-2 text-sm font-semibold transition-colors ${
+                                active
+                                  ? "border-primary bg-primary text-primary-foreground"
+                                  : "border-border bg-background text-foreground hover:border-primary"
+                              }`}
+                            >
+                              {type}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
                   </div>
                 </section>
 
                 {/* Contact + address */}
                 <section className="bg-card border border-border rounded-xl p-6">
                   <h2 className="text-lg font-bold text-foreground mb-4">3. Your details</h2>
-                  <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                       <Label htmlFor="customerName" className="text-xs uppercase tracking-wide">
                         Full name
@@ -518,14 +649,27 @@ const Book = () => {
                       )}
                     </div>
                     <div className="sm:col-span-2">
-                      <DrivewayFitChecker
-                        sizeYards={selectedSize?.size_yards}
-                        availableSizes={sizeOptions.map((o) => o.size_yards)}
-                        onApply={(summary) =>
-                          form.setValue("placementNotes", summary, { shouldDirty: true })
-                        }
-                        className="bg-background"
-                      />
+                      {showChecker ? (
+                        <DrivewayFitChecker
+                          sizeYards={selectedSize?.size_yards}
+                          availableSizes={sizeOptions.map((o) => o.size_yards)}
+                          onApply={(summary) =>
+                            form.setValue("placementNotes", summary, { shouldDirty: true })
+                          }
+                          className="bg-background"
+                        />
+                      ) : (
+                        <p className="text-sm text-muted-foreground">
+                          Your spot from the size helper is in the placement notes below.{" "}
+                          <button
+                            type="button"
+                            className="font-semibold text-primary hover:underline"
+                            onClick={() => setShowChecker(true)}
+                          >
+                            Check a different spot
+                          </button>
+                        </p>
+                      )}
                     </div>
                     <div className="sm:col-span-2">
                       <Label htmlFor="placementNotes" className="text-xs uppercase tracking-wide">
@@ -550,8 +694,23 @@ const Book = () => {
                   </div>
                 </section>
 
+                <div>
+                  <label className="flex items-start gap-2 cursor-pointer text-sm text-foreground">
+                    <Checkbox
+                      className="mt-0.5"
+                      checked={form.watch("spotClear")}
+                      onCheckedChange={(c) => form.setValue("spotClear", c === true, { shouldValidate: true })}
+                    />
+                    {SPOT_CLEAR_TEXT}
+                  </label>
+                  {form.formState.errors.spotClear && (
+                    <p className="text-xs text-destructive mt-1">{form.formState.errors.spotClear.message}</p>
+                  )}
+                </div>
+
                 <Button
                   type="submit"
+                  variant="cta"
                   className="w-full font-bold text-base py-6"
                   disabled={pricingState !== "ok" || !selectedSize}
                 >
@@ -620,8 +779,14 @@ const Book = () => {
                       TIME_PREFERENCES.find((t) => t.value === values.timePreference)?.label ?? "Any time"
                     }
                   />
+                  <Row label="Keeping it" value={`About ${values.keepDays} days`} />
+                  {values.deadline !== "none" ? <Row label="Deadline" value={values.deadline} /> : null}
+                  <Row label="Ordering as" value={values.customerType} />
                   {values.placementNotes ? <Row label="Placement" value={values.placementNotes} /> : null}
                   {values.streetPermitNeeded ? <Row label="Street placement" value="Yes" /> : null}
+                  {handoff?.flaggedItems?.length ? (
+                    <Row label="Flagged items" value={handoff.flaggedItems.join(", ")} />
+                  ) : null}
                 </section>
 
                 <div className="flex flex-col sm:flex-row gap-3">
@@ -636,6 +801,7 @@ const Book = () => {
                   </Button>
                   <Button
                     type="button"
+                    variant="cta"
                     className="sm:flex-1 font-bold"
                     onClick={placeOrder}
                     disabled={submitting}

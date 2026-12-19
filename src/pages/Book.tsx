@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import DrivewayFitChecker from "@/components/DrivewayFitChecker";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -515,6 +516,16 @@ const Book = () => {
                           {form.formState.errors.address.message}
                         </p>
                       )}
+                    </div>
+                    <div className="sm:col-span-2">
+                      <DrivewayFitChecker
+                        sizeYards={selectedSize?.size_yards}
+                        availableSizes={sizeOptions.map((o) => o.size_yards)}
+                        onApply={(summary) =>
+                          form.setValue("placementNotes", summary, { shouldDirty: true })
+                        }
+                        className="bg-background"
+                      />
                     </div>
                     <div className="sm:col-span-2">
                       <Label htmlFor="placementNotes" className="text-xs uppercase tracking-wide">

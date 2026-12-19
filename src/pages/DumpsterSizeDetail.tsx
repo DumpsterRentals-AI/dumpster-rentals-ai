@@ -1,6 +1,7 @@
 import { useParams, Navigate, Link } from "react-router-dom";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
+import DrivewayFitChecker from "@/components/DrivewayFitChecker";
 import QuoteForm from "@/components/QuoteForm";
 import { Button } from "@/components/ui/button";
 import { CheckCircle, XCircle } from "lucide-react";
@@ -152,6 +153,8 @@ const DumpsterSizeDetail = () => {
             <Button className="font-bold px-10 py-6 text-base">Book This Size</Button>
           </Link>
         </div>
+
+        <DrivewayFitChecker sizeYards={data.yard} className="mb-12 max-w-5xl mx-auto" />
 
         {/* Description */}
         <p className="text-muted-foreground text-center max-w-2xl mx-auto mb-12 leading-relaxed">{data.desc}</p>

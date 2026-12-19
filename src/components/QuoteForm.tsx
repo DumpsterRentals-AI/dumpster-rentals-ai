@@ -18,7 +18,12 @@ type QuoteResult = {
   referenceCity?: string;
 } | null;
 
-const QuoteForm = () => {
+type Props = {
+  /** Heading above the form. Pass null where the page already has its own. */
+  heading?: string | null;
+};
+
+const QuoteForm = ({ heading = "Get an instant price" }: Props) => {
   const [selected, setSelected] = useState<string[]>([]);
   const [address, setAddress] = useState("");
   // The suggestion the customer picked, while the box still shows it.
@@ -104,7 +109,7 @@ const QuoteForm = () => {
   return (
     <div className="space-y-6">
       <div className="bg-card rounded-xl border border-border p-6 md:p-8 max-w-2xl mx-auto shadow-lg text-left">
-        <h3 className="text-lg font-bold text-foreground mb-6">Get an instant price</h3>
+        {heading && <h3 className="text-lg font-bold text-foreground mb-6">{heading}</h3>}
 
         <div className="mb-5">
           <span className="text-xs font-bold tracking-wide text-foreground uppercase">

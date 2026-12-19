@@ -13,7 +13,7 @@ import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment
  * @param {{accent?: string}} [opts]  accent: the brand colour, any CSS colour
  */
 export function createScene(stage, canvas, tagBox, opts = {}) {
-const ACCENT=new THREE.Color(opts.accent||"#1b76c2");
+const ACCENT=new THREE.Color(opts.accent||"#059669");
 const lite=(navigator.hardwareConcurrency||8)<=4||matchMedia("(max-width:900px)").matches; // lighter settings for phones and older computers
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio||1,lite?1.5:2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;

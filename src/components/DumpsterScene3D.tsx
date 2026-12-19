@@ -86,7 +86,7 @@ const DumpsterScene3D = ({ yards, fill, level = "ok", projectKey = "move", items
         const { createScene } = await import("@/lib/scene3d/engine.js");
         if (cancelled || !stageRef.current || !canvasRef.current || !tagsRef.current) return;
         sceneRef.current = createScene(stageRef.current, canvasRef.current, tagsRef.current, {
-          accent: cssColour("--primary", "#1b76c2"),
+          accent: cssColour("--primary", "#059669"),
         });
         setReady(true);
       } catch (error) {

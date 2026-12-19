@@ -28,6 +28,11 @@ export type OrderForPayment = {
   pricing_id: string | null;
   total_est: number;
   customer_email: string | null;
+  /**
+   * A secret the browser sent when it placed the order. The public site key can
+   * write it once and can never read it back, so only that browser holds it.
+   */
+  checkout_token: string | null;
 };
 
 export type PriceRow = { id: string; sell_price: number };
@@ -127,6 +132,14 @@ const round2 = (n: number) => Math.round(n * 100) / 100;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SESSION_ID = /^cs_[A-Za-z0-9_]{8,250}$/;
 
+/** Compare two secrets without stopping at the first difference. */
+function sameSecret(a: string, b: string): boolean {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
 /**
  * Work out what an order costs from the live price list, the same way the
  * booking page does: the order's own price row when it is still active,
@@ -213,17 +226,24 @@ async function recordQuietly(
 
 /**
  * Open a card payment page for an order and return its address.
- * Body: { orderId, origin } where origin is the site the customer is on.
+ * Body: { orderId, token, origin } where token is the secret the browser sent
+ * when it placed the order and origin is the site the customer is on.
+ *
+ * An order id is not a secret: the public site key can list them. So the id
+ * alone opens nothing. The caller must also hold that order's token.
  */
 export async function startCheckout(body: Record<string, unknown> | null, deps: Deps): Promise<Reply> {
   const orderId = typeof body?.orderId === "string" && UUID.test(body.orderId) ? body.orderId.toLowerCase() : null;
-  if (!orderId) return refuse(400, "bad-request", "Say which order to pay for.");
+  const token = typeof body?.token === "string" && UUID.test(body.token) ? body.token.toLowerCase() : null;
+  if (!orderId || !token) return refuse(400, "bad-request", "Say which order to pay for.");
 
   const origin = allowedOrigin(body?.origin, deps.extraOrigins);
   if (!origin) return refuse(400, "bad-origin", "Payments can't be started from this address.");
 
   const order = await deps.store.getOrder(orderId);
-  if (!order) return refuse(404, "no-order", "We couldn't find that order.");
+  // One answer for "no such order" and "not your order", so ids cannot be tested one by one.
+  const held = order?.checkout_token?.toLowerCase();
+  if (!order || !held || !sameSecret(held, token)) return refuse(404, "no-order", "We couldn't find that order.");
   if (order.status === "cancelled") return refuse(409, "cancelled", "This order was cancelled.");
 
   const payments = await deps.store.listPayments(orderId);
@@ -262,7 +282,9 @@ export async function startCheckout(body: Record<string, unknown> | null, deps: 
     email: order.customer_email,
     successUrl: `${origin}/order/payment?session_id={CHECKOUT_SESSION_ID}`,
     cancelUrl: `${origin}/order/payment?order=${orderId}&cancelled=1`,
-    idempotencyKey: `order-${orderId}-${price.totalCents}-${payments.length}-${new URL(origin).host}`,
+    // One key per order and attempt, whichever of the site's addresses the customer is on.
+    // Stripe answers a second request with the first page, or refuses it, but never opens another.
+    idempotencyKey: `order-${orderId}-${price.totalCents}-${payments.length}`,
   });
   if (!session.url) return refuse(502, "no-page", "The payment page didn't open. Please try again.");
 

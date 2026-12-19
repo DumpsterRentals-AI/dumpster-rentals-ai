@@ -25,7 +25,7 @@ export function paymentsStore(): Store {
       const row = must<Record<string, unknown>>(
         await db
           .from("orders")
-          .select("id,order_number,status,zip_code,size_yards,pricing_id,total_est,customer_email")
+          .select("id,order_number,status,zip_code,size_yards,pricing_id,total_est,customer_email,checkout_token")
           .eq("id", id)
           .maybeSingle(),
       );

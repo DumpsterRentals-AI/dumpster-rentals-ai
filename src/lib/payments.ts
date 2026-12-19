@@ -8,7 +8,7 @@
 import { supabase } from "@/integrations/supabase/client";
 
 /** Why a payment page could not be opened. */
-export type CheckoutProblem = "paid" | "processing" | "cancelled" | "price" | "unavailable" | "failed";
+export type CheckoutProblem = "paid" | "processing" | "cancelled" | "price" | "unavailable" | "locked" | "failed";
 
 export type CheckoutStart = { url: string } | { problem: CheckoutProblem };
 
@@ -38,6 +38,9 @@ export function problemFromCode(code: unknown): CheckoutProblem {
       return "price";
     case "not-set-up":
       return "unavailable";
+    // The order's secret is missing or wrong. Asking again from this browser gives the same answer.
+    case "no-order":
+      return "locked";
     default:
       return "failed";
   }
@@ -63,6 +66,11 @@ export function problemText(problem: CheckoutProblem): { text: string; canRetry:
     case "unavailable":
       return {
         text: "Card payment isn't available online right now. Your order is saved. Please call us to arrange payment.",
+        canRetry: false,
+      };
+    case "locked":
+      return {
+        text: "This order can only be paid online in the browser tab it was booked in. Please call us and we'll arrange payment.",
         canRetry: false,
       };
     default:
@@ -132,11 +140,15 @@ export async function checkoutEnabled(): Promise<boolean> {
   }
 }
 
-/** Ask for a payment page for a saved order. */
-export async function startCheckout(orderId: string): Promise<CheckoutStart> {
+/**
+ * Ask for a payment page for a saved order. `token` is the secret this browser
+ * saved with the order; knowing the order's id alone opens nothing.
+ */
+export async function startCheckout(orderId: string, token: string | null): Promise<CheckoutStart> {
+  if (!isOrderId(token)) return { problem: "locked" };
   try {
     const { data, error } = await supabase.functions.invoke("order-checkout", {
-      body: { orderId, origin: window.location.origin },
+      body: { orderId, token, origin: window.location.origin },
       timeout: 20_000,
     });
     if (error) return { problem: problemFromCode(await refusalCode(error)) };
@@ -180,10 +192,13 @@ export const ORDER_SUMMARY_KEY = "dra-order-summary";
 
 /**
  * Kept for this tab only, so the page the customer returns to after paying can
- * offer the calendar file. No name, phone, email or address is stored.
+ * offer the calendar file, and so "Pay now" still works after a reload.
+ * No name, phone, email or address is stored.
  */
 export type OrderSummary = {
   orderId: string;
+  /** The order's secret (see `startCheckout`). It leaves with the tab. */
+  token?: string;
   orderNumber: string;
   total: number;
   sizeYards: number;
@@ -220,6 +235,7 @@ export function readOrderSummary(): OrderSummary | null {
     }
     return {
       orderId: s.orderId,
+      ...(isOrderId(s.token) ? { token: s.token } : {}),
       orderNumber: s.orderNumber,
       total: s.total,
       sizeYards: s.sizeYards,

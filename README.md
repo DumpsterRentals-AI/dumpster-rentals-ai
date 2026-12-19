@@ -59,6 +59,8 @@ When this is set up, the last booking button becomes "Continue to payment". The 
 
 The amount is worked out on the server from `dra_pricing` and `service_areas`. The browser only says which order to pay for. If the total saved with the order doesn't match the price list, no payment page is opened.
 
+Knowing an order's id is not enough to open its payment page. The browser that places an order saves a random secret with it (`orders.checkout_token`) and keeps a copy for that tab. `order-checkout` opens a payment page only for a request that sends the same secret back, and answers a wrong secret exactly like an order that doesn't exist. The public key can write the secret once and can never read it. This means an order can be paid online only from the tab it was booked in; an order whose tab was closed, or that was saved before the column existed, has to be paid another way.
+
 Three Supabase Edge Functions do the work:
 
 - `supabase/functions/order-checkout` opens the payment page.
@@ -67,7 +69,7 @@ Three Supabase Edge Functions do the work:
 
 To switch it on:
 
-1. Apply `supabase/migrations/20261219100000_fix_payments_allowed_values.sql`. Until then the `payments` table refuses the status `captured`.
+1. Apply `supabase/migrations/20261219100000_fix_payments_allowed_values.sql`. Until then the `payments` table refuses the status `captured`. Then apply `supabase/migrations/20261219110000_order_checkout_token.sql`, which adds the column for the order's secret. Do this before deploying the functions: they read that column.
 2. Deploy the functions:
 
    ```sh

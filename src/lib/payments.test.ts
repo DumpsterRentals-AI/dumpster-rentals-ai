@@ -12,6 +12,7 @@ import {
   readOrderSummary,
   readPaymentStatus,
   saveOrderSummary,
+  startCheckout,
   type OrderSummary,
 } from "./payments";
 import {
@@ -22,6 +23,7 @@ import {
 } from "../../supabase/functions/_shared/stripe-map";
 
 const ORDER_ID = "0b6f3c1e-58a2-4d0f-9d3e-6a1f2b7c8d90";
+const TOKEN = "7d1c2a94-3b5e-4f60-8a71-c2d3e4f5a6b7";
 
 describe("ids from the page address", () => {
   it("accepts an order id and a Stripe session id", () => {
@@ -54,6 +56,19 @@ describe("problemFromCode", () => {
     expect(problemFromCode("not-set-up")).toBe("unavailable");
     expect(problemFromCode("bad-origin")).toBe("failed");
     expect(problemFromCode(null)).toBe("failed");
+  });
+
+  it("treats a missing or wrong order secret as locked, not as something to retry", () => {
+    expect(problemFromCode("no-order")).toBe("locked");
+    expect(problemText("locked").canRetry).toBe(false);
+  });
+});
+
+describe("startCheckout", () => {
+  it("asks for nothing when this browser does not hold the order's secret", async () => {
+    // No network call is made: a real one would fail the test by timing out or throwing.
+    expect(await startCheckout(ORDER_ID, null)).toEqual({ problem: "locked" });
+    expect(await startCheckout(ORDER_ID, "not-a-secret")).toEqual({ problem: "locked" });
   });
 });
 
@@ -140,10 +155,23 @@ describe("what the tab remembers about the order", () => {
   });
 
   it("stores no contact details", () => {
-    saveOrderSummary(summary);
+    saveOrderSummary({ ...summary, token: TOKEN });
     expect(Object.keys(JSON.parse(sessionStorage.getItem(ORDER_SUMMARY_KEY) ?? "{}")).sort()).toEqual(
-      ["deliveryDate", "orderId", "orderNumber", "rentalDays", "sizeYards", "spot", "total"].sort(),
+      ["deliveryDate", "orderId", "orderNumber", "rentalDays", "sizeYards", "spot", "token", "total"].sort(),
     );
+  });
+
+  it("keeps the order's secret for this tab, and drops one that is not a secret", () => {
+    saveOrderSummary({ ...summary, token: TOKEN });
+    expect(readOrderSummary()?.token).toBe(TOKEN);
+    sessionStorage.setItem(ORDER_SUMMARY_KEY, JSON.stringify({ ...summary, token: "<script>" }));
+    expect(readOrderSummary()).toEqual({ ...summary, paid: false });
+  });
+
+  it("keeps the secret when the order is marked paid", () => {
+    saveOrderSummary({ ...summary, token: TOKEN });
+    markOrderPaid(ORDER_ID);
+    expect(readOrderSummary()).toEqual({ ...summary, token: TOKEN, paid: true });
   });
 
   it("ignores missing or damaged data", () => {

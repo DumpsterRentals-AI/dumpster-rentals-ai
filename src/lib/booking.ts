@@ -218,6 +218,31 @@ export interface OrderResult {
   orderId: string | null;
   orderNumber: string;
   total: number;
+  /**
+   * The secret saved with the order. Only the browser that placed the order
+   * holds it, and the payment page is opened only for whoever sends it back.
+   * Null when the order was saved without one, so it can't be paid online.
+   */
+  checkoutToken: string | null;
+}
+
+/** A fresh secret for one order. Null when this browser can't make a safe random value. */
+export function newCheckoutToken(): string | null {
+  const c = typeof crypto !== "undefined" ? crypto : null;
+  if (!c) return null;
+  if (typeof c.randomUUID === "function") return c.randomUUID();
+  if (typeof c.getRandomValues !== "function") return null;
+  const b = c.getRandomValues(new Uint8Array(16));
+  b[6] = (b[6] & 0x0f) | 0x40;
+  b[8] = (b[8] & 0x3f) | 0x80;
+  const hex = Array.from(b, (n) => n.toString(16).padStart(2, "0")).join("");
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+}
+
+/** Did the database refuse the order only because it has no column for the secret yet? */
+export function tokenColumnMissing(error: { code?: string; message?: string } | null): boolean {
+  if (!error) return false;
+  return (error.code === "PGRST204" || error.code === "42703") && (error.message ?? "").includes("checkout_token");
 }
 
 /**
@@ -247,37 +272,52 @@ export async function submitBooking(s: BookingSubmission): Promise<OrderResult> 
   });
   if (quoteError) throw quoteError;
 
-  const { data, error } = await supabase
-    .from("orders")
-    .insert({
-      customer_name: s.customerName,
-      customer_phone: s.customerPhone,
-      customer_email: s.customerEmail || null,
-      company_name: s.companyName || null,
-      address: s.address,
-      city: s.city || null,
-      state: s.state || null,
-      zip_code: s.zip,
-      debris_type: debris,
-      project_type: s.projectType,
-      size_yards: s.size.size_yards,
-      base_price: s.size.base_price,
-      tax_amount: pricing.taxAmount,
-      total_est: pricing.total,
-      delivery_date: s.deliveryDate,
-      time_preference: s.timePreference || null,
-      placement_notes: s.placementNotes || null,
-      street_permit_needed: s.streetPermitNeeded,
-      ...(s.size.rental_period_days != null ? { rental_days: s.size.rental_period_days } : {}),
-      tonnage_included: s.size.tonnage_included,
-      tonnage_overage_rate: s.size.tonnage_overage_rate,
-      pricing_id: s.size.pricing_id,
-      ...(quoteId ? { quote_request_id: quoteId } : {}),
-      source: "website",
-    })
-    .select("id,order_number,total_est")
-    .single();
-  if (error) throw error;
+  const order = {
+    customer_name: s.customerName,
+    customer_phone: s.customerPhone,
+    customer_email: s.customerEmail || null,
+    company_name: s.companyName || null,
+    address: s.address,
+    city: s.city || null,
+    state: s.state || null,
+    zip_code: s.zip,
+    debris_type: debris,
+    project_type: s.projectType,
+    size_yards: s.size.size_yards,
+    base_price: s.size.base_price,
+    tax_amount: pricing.taxAmount,
+    total_est: pricing.total,
+    delivery_date: s.deliveryDate,
+    time_preference: s.timePreference || null,
+    placement_notes: s.placementNotes || null,
+    street_permit_needed: s.streetPermitNeeded,
+    ...(s.size.rental_period_days != null ? { rental_days: s.size.rental_period_days } : {}),
+    tonnage_included: s.size.tonnage_included,
+    tonnage_overage_rate: s.size.tonnage_overage_rate,
+    pricing_id: s.size.pricing_id,
+    ...(quoteId ? { quote_request_id: quoteId } : {}),
+    source: "website",
+  };
+  const save = (token: string | null) =>
+    supabase
+      .from("orders")
+      .insert(token ? { ...order, checkout_token: token } : order)
+      .select("id,order_number,total_est")
+      .single();
 
-  return { orderId: data.id ?? null, orderNumber: data.order_number ?? "PENDING", total: data.total_est };
+  let checkoutToken = newCheckoutToken();
+  let { data, error } = await save(checkoutToken);
+  // A database that has no column for the secret yet still takes the order. It just can't be paid online.
+  if (error && checkoutToken && tokenColumnMissing(error)) {
+    checkoutToken = null;
+    ({ data, error } = await save(null));
+  }
+  if (error || !data) throw error ?? new Error("The order was not saved.");
+
+  return {
+    orderId: data.id ?? null,
+    orderNumber: data.order_number ?? "PENDING",
+    total: data.total_est,
+    checkoutToken: data.id ? checkoutToken : null,
+  };
 }

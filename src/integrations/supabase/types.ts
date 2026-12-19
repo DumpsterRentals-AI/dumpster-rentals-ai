@@ -377,6 +377,7 @@ export type Database = {
         Row: {
           address: string
           base_price: number
+          checkout_token: string | null
           city: string | null
           company_name: string | null
           created_at: string | null
@@ -417,6 +418,7 @@ export type Database = {
         Insert: {
           address: string
           base_price: number
+          checkout_token?: string | null
           city?: string | null
           company_name?: string | null
           created_at?: string | null
@@ -457,6 +459,7 @@ export type Database = {
         Update: {
           address?: string
           base_price?: number
+          checkout_token?: string | null
           city?: string | null
           company_name?: string | null
           created_at?: string | null

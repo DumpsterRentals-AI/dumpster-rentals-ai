@@ -294,16 +294,32 @@ const INSIDE_WIDTH_FT = 7;
 /** Packing grid cell, in feet. */
 const CELL = 0.5;
 
+/** One piece set down in the dumpster. Feet, measured from the middle of the floor. */
+export type PlacedPiece = {
+  x: number;
+  y: number;
+  z: number;
+  dx: number;
+  dy: number;
+  dz: number;
+  /** Turned a quarter turn to fit. */
+  rot: boolean;
+  kind: ItemKind;
+  name: string;
+};
+
 /**
  * Stack the pieces the way a person would: biggest first, each set down in the
  * lowest free spot, turned if that helps. Works on a half-foot grid of how high
- * the load is at each point. Returns the height of the tallest stack in feet.
+ * the load is at each point. Returns where every piece ended up and the height
+ * of the tallest stack in feet.
  */
-export function packHeight(list: ListedItem[], size: DumpsterSize): number {
+export function packLayout(list: ListedItem[], size: DumpsterSize): { placed: PlacedPiece[]; top: number } {
   const nx = Math.floor((size.length - 0.7) / CELL);
   const nz = Math.round(INSIDE_WIDTH_FT / CELL);
   const heights = new Float32Array(nx * nz);
-  const pieces: Array<{ dx: number; dy: number; dz: number }> = [];
+  const pieces: Array<{ dx: number; dy: number; dz: number; kind: ItemKind; name: string }> = [];
+  const placed: PlacedPiece[] = [];
 
   for (const item of list) {
     const [l, w, h] = item.dims.map((n) => n / 12);
@@ -316,14 +332,14 @@ export function packHeight(list: ListedItem[], size: DumpsterSize): number {
       dims = [sorted[0], sorted[2], sorted[1]];
     }
     for (let i = 0; i < item.quantity && pieces.length < 90; i++) {
-      pieces.push({ dx: dims[0], dy: dims[1], dz: dims[2] });
+      pieces.push({ dx: dims[0], dy: dims[1], dz: dims[2], kind: item.kind, name: item.name });
     }
   }
   pieces.sort((a, b) => b.dx * b.dy * b.dz - a.dx * a.dy * a.dz);
 
   let top = 0;
   for (const piece of pieces) {
-    let best: { base: number; ix: number; iz: number; cx: number; cz: number } | null = null;
+    let best: { base: number; ix: number; iz: number; cx: number; cz: number; turned: boolean } | null = null;
     scan: for (const turned of [false, true]) {
       if (turned && (piece.dx > nz * CELL + 0.01 || Math.abs(piece.dx - piece.dz) < 0.26)) continue;
       const along = turned ? piece.dz : piece.dx;
@@ -344,7 +360,7 @@ export function packHeight(list: ListedItem[], size: DumpsterSize): number {
             }
           }
           if (base < limit) {
-            best = { base, ix, iz, cx, cz };
+            best = { base, ix, iz, cx, cz, turned };
             if (base < 0.001) break scan;
           }
         }
@@ -355,8 +371,20 @@ export function packHeight(list: ListedItem[], size: DumpsterSize): number {
       for (let j = best.iz; j < best.iz + best.cz; j++) heights[i * nz + j] = best.base + piece.dy;
     }
     top = Math.max(top, best.base + piece.dy);
+    placed.push({
+      ...piece,
+      x: (best.ix + best.cx / 2 - nx / 2) * CELL,
+      z: (best.iz + best.cz / 2 - nz / 2) * CELL,
+      y: best.base + piece.dy / 2,
+      rot: best.turned,
+    });
   }
-  return top;
+  return { placed, top };
+}
+
+/** Height of the tallest stack in feet. */
+export function packHeight(list: ListedItem[], size: DumpsterSize): number {
+  return packLayout(list, size).top;
 }
 
 /** Allow a hair over the rim before calling it too tall. */

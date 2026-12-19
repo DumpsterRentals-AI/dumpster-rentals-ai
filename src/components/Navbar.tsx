@@ -40,7 +40,7 @@ const Navbar = () => {
             <a href="/contact">Get Support</a>
           </Button>
           <Button size="sm" asChild>
-            <Link to="/book">Order Online</Link>
+            <Link to="/cart">Order Online</Link>
           </Button>
         </div>
 
@@ -70,7 +70,7 @@ const Navbar = () => {
                 </a>
               </Button>
               <Button asChild>
-                <Link to="/book" onClick={() => setOpen(false)}>
+                <Link to="/cart" onClick={() => setOpen(false)}>
                   Order Online
                 </Link>
               </Button>

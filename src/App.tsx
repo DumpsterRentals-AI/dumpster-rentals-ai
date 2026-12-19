@@ -14,6 +14,7 @@ import DumpsterSizes from "./pages/DumpsterSizes";
 import DumpsterSizeDetail from "./pages/DumpsterSizeDetail";
 import JobType from "./pages/JobType";
 import Book from "./pages/Book";
+import Cart from "./pages/Cart";
 import SizeHelper from "./pages/SizeHelper";
 import PlacementView from "./pages/PlacementView";
 import OrderPayment from "./pages/OrderPayment";
@@ -38,6 +39,7 @@ const App = () => (
           <Route path="/dumpster-sizes" element={<DumpsterSizes />} />
           <Route path="/dumpster-sizes/:size" element={<DumpsterSizeDetail />} />
           <Route path="/job-type" element={<JobType />} />
+          <Route path="/cart" element={<Cart />} />
           <Route path="/book" element={<Book />} />
           <Route path="/size-helper" element={<SizeHelper />} />
           <Route path="/placement" element={<PlacementView />} />

@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/integrations/supabase/client", () => import("@/test/fake-supabase"));
@@ -16,6 +16,7 @@ import { loudoun, setDatabase, writes } from "@/test/fake-supabase";
 import { business } from "@/config/business";
 import QuoteForm from "@/components/QuoteForm";
 import Book from "@/pages/Book";
+import Cart from "@/pages/Cart";
 import OrderPayment from "@/pages/OrderPayment";
 
 const A_PHONE_NUMBER = /\(?\d{3}\)?[\s.-]\d{3}[\s.-]\d{4}/;
@@ -27,25 +28,39 @@ const page = (element: JSX.Element, path = "/") =>
     </QueryClientProvider>,
   );
 
-/** Ask the quote form for prices at an address and wait for its answer. */
+/**
+ * Answer the quote form's two questions and wait for the cart's answer. The
+ * form sends both to the cart, which looks the prices up, and the cart sends
+ * the chosen size on to the booking page.
+ */
 async function quote(address: string) {
-  page(<QuoteForm />);
+  page(
+    <Routes>
+      <Route path="/" element={<QuoteForm />} />
+      <Route path="/cart" element={<Cart />} />
+      <Route path="/book" element={<Book />} />
+    </Routes>,
+  );
   fireEvent.click(screen.getByRole("button", { name: /Mixed Household Trash/ }));
   fireEvent.change(screen.getByLabelText(/Delivery address/i), { target: { value: address } });
   fireEvent.click(screen.getByRole("button", { name: "Get My Instant Quote" }));
-  await screen.findByRole("heading", { name: /Available Dumpster Sizes in|we don't service your area/i });
+  await screen.findByText(/Choose the best dumpster size|we don't service/i);
 }
 
-/** What the quote form offers: each size card's price and where its buttons lead. */
+/** The cart's card for one size. */
+const cardFor = (size: number) =>
+  screen.getByRole("heading", { name: `${size} Yard Roll Off` }).closest("article") as HTMLElement;
+
+/** What the cart offers: each size card's price, and whether it can be ordered or only emailed about. */
 function offers() {
-  return screen.getAllByText(/^\d+ Yard$/).map((title) => {
-    const card = title.parentElement as HTMLElement;
-    const hrefOf = (name: RegExp) => within(card).queryByRole("link", { name })?.getAttribute("href") ?? null;
+  return screen.getAllByRole("heading", { name: /^\d+ Yard Roll Off$/ }).map((title) => {
+    const size = Number.parseInt(title.textContent ?? "", 10);
+    const card = cardFor(size);
     return {
-      size: Number.parseInt(title.textContent ?? "", 10),
-      price: within(card).getByText(/^Starting at \$/).textContent?.replace("Starting at ", "") ?? "",
-      bookHref: hrefOf(/^Book Now$/),
-      emailHref: hrefOf(/Email to book/),
+      size,
+      price: within(card).getByText(/^\$[\d,.]+$/).textContent ?? "",
+      canOrder: within(card).queryByRole("button", { name: "Add to cart" }) !== null,
+      emailHref: within(card).queryByRole("link", { name: "Email to book" })?.getAttribute("href") ?? null,
     };
   });
 }
@@ -62,20 +77,24 @@ beforeEach(() => {
 });
 
 describe("from a quoted price to the booking page", () => {
-  it("every Book Now link opens a booking page with that size chosen at the quoted price", async () => {
-    await quote("14 Wirt St SW, Leesburg, VA 20175");
+  it("every size added to the cart opens a booking page with that size chosen at the quoted price", async () => {
+    const address = "14 Wirt St SW, Leesburg, VA 20175";
+    await quote(address);
     const quoted = offers();
     cleanup();
 
-    expect(quoted.map((o) => [o.size, o.price])).toEqual([
-      [10, "$520"],
-      [20, "$653"],
-      [30, "$724"],
+    expect(quoted.map((o) => [o.size, o.price, o.canOrder])).toEqual([
+      [10, "$520", true],
+      [20, "$653", true],
+      [30, "$724", true],
     ]);
     for (const offer of quoted) {
-      expect(offer.bookHref).toMatch(new RegExp(`^/book\\?zip=20175&size=${offer.size}&`));
+      await quote(address);
+      fireEvent.click(within(cardFor(offer.size)).getByRole("button", { name: "Add to cart" }));
+      fireEvent.click(screen.getByRole("button", { name: "Continue" }));
 
-      await openBooking(offer.bookHref as string);
+      await waitFor(() => expect(screen.getByRole("button", { name: "Check availability" })).toBeEnabled());
+      expect(screen.getByLabelText(/ZIP/i)).toHaveValue("20175");
       const chosen = screen.getByRole("button", { name: new RegExp(`^${offer.size} yd`), pressed: true });
       expect(chosen).toHaveTextContent(offer.price);
       expect(screen.getByRole("button", { name: "Review Order" })).toBeEnabled();
@@ -83,7 +102,7 @@ describe("from a quoted price to the booking page", () => {
     }
   });
 
-  it("shows an estimate without Book Now where the ZIP has no prices of its own", async () => {
+  it("shows an estimate with no way into the booking page where the ZIP has no prices of its own", async () => {
     await quote("925 Devonshire Cir NE, Leesburg, VA 20176");
     const quoted = offers();
 
@@ -96,12 +115,30 @@ describe("from a quoted price to the booking page", () => {
     ]);
     expect(screen.getByText(/estimated from nearby zip 20129/i)).toBeInTheDocument();
     // But nothing sends them to a booking page that would turn them away.
-    expect(screen.queryByRole("link", { name: /Book Now/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Add to cart" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Continue" })).not.toBeInTheDocument();
     for (const offer of quoted) {
       expect(offer.emailHref).toContain(`mailto:${business.mailto}?`);
       expect(decodeURIComponent(offer.emailHref as string)).toContain(`${offer.size} yard dumpster in 20176`);
     }
     expect(screen.getByText(/can't take online orders for 20176 yet/i)).toBeInTheDocument();
+  });
+
+  it("offers email, not the cart, for the one size the booking page has no price for", async () => {
+    // The two price lists disagree: the quote list has a 15 yard the booking list lacks.
+    const tables = loudoun();
+    tables.pricing_public.push({ id: "extra", zip_code: "20175", size_yards: 15, sell_price: 561, debris_type: "constructionDebris" });
+    setDatabase(tables);
+
+    await quote("14 Wirt St SW, Leesburg, VA 20175");
+
+    expect(offers().map((o) => [o.size, o.canOrder, o.emailHref !== null])).toEqual([
+      [10, true, false],
+      [15, false, true],
+      [20, true, false],
+      [30, true, false],
+    ]);
+    expect(screen.getByRole("button", { name: "Continue" })).toBeDisabled();
   });
 
   it("saves one quote request per price check and nothing else", async () => {

@@ -4,7 +4,7 @@ import DrivewayFitChecker, { type SpotInfo } from "@/components/DrivewayFitCheck
 import PlacementMap from "@/components/PlacementMap";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Input } from "@/components/ui/input";
+import AddressAutocomplete from "@/components/AddressAutocomplete";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
 import {
@@ -233,18 +233,13 @@ const PlacementTool = ({
             <Label htmlFor="placement-address" className="text-xs uppercase tracking-wide">
               Delivery address
             </Label>
-            <Input
+            <AddressAutocomplete
               id="placement-address"
-              className="mt-1 bg-background"
-              placeholder="Street address, city and ZIP"
-              autoComplete="street-address"
+              className="mt-1"
               value={typed}
-              onChange={(e) => setTyped(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key !== "Enter") return;
-                e.preventDefault();
-                setAsked(typed);
-              }}
+              onChange={setTyped}
+              onPick={(picked) => setAsked(picked.label)}
+              onEnter={() => setAsked(typed)}
             />
           </div>
           <Button type="button" className="font-semibold" disabled={typed.trim().length < 6} onClick={() => setAsked(typed)}>

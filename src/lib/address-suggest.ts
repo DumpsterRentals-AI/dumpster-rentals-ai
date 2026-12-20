@@ -74,6 +74,17 @@ export function readSuggestions(reply: unknown, limit = 5): AddressSuggestion[] 
   return out;
 }
 
+/**
+ * The map often knows the street but not the house. When the customer typed a
+ * house number and the suggestion has none, keep theirs: "10455" typed plus
+ * "Armstrong Street, Fairfax, VA 22030" gives "10455 Armstrong Street, ...".
+ */
+export function withTypedNumber(suggestion: AddressSuggestion, typed: string): AddressSuggestion {
+  const number = typed.trim().match(/^\d{1,6}[A-Za-z]?(?=\s)/)?.[0];
+  if (!number || !suggestion.street || /^\d/.test(suggestion.street)) return suggestion;
+  return { ...suggestion, street: `${number} ${suggestion.street}`, label: `${number} ${suggestion.label}` };
+}
+
 /** A ZIP the customer typed themselves, e.g. at the end of "12 Oak St, Fairfax VA 22030". */
 export function zipInText(text: string): string {
   const all = text.match(/\b\d{5}\b/g);

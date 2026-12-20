@@ -80,10 +80,12 @@ describe("menu bar", () => {
     expect(screen.getByRole("link", { name: "Roll Off Dumpster Sizes" })).toHaveAttribute("aria-current", "page");
   });
 
-  it("names the email button when the address is not written on it", () => {
+  it("has one button, Order Online, that opens the cart", () => {
     render(<Navbar />);
 
-    expect(screen.getByRole("link", { name: /^Email .+@.+/ })).toHaveAttribute("href", expect.stringMatching(/^mailto:/));
+    expect(screen.getByRole("link", { name: "Order Online" })).toHaveAttribute("href", "/cart");
+    expect(screen.queryByRole("link", { name: "Get Support" })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^Email / })).toBeNull();
   });
 });
 

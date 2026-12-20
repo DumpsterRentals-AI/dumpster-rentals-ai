@@ -16,7 +16,7 @@ import DumpsterPrices from "./pages/DumpsterPrices";
 import HowItWorks from "./pages/HowItWorks";
 import JobType from "./pages/JobType";
 import Book from "./pages/Book";
-import Quote from "./pages/Quote";
+import Cart from "./pages/Cart";
 import SizeHelper from "./pages/SizeHelper";
 import PlacementView from "./pages/PlacementView";
 import OrderPayment from "./pages/OrderPayment";
@@ -43,7 +43,9 @@ const App = () => (
           <Route path="/dumpster-prices" element={<DumpsterPrices />} />
           <Route path="/how-it-works" element={<HowItWorks />} />
           <Route path="/job-type" element={<JobType />} />
-          <Route path="/quote" element={<Quote />} />
+          <Route path="/cart" element={<Cart />} />
+          {/* Every "Check your price" link lands on the cart, which asks the same two questions and shows the prices. */}
+          <Route path="/quote" element={<Cart />} />
           <Route path="/book" element={<Book />} />
           <Route path="/size-helper" element={<SizeHelper />} />
           <Route path="/placement" element={<PlacementView />} />

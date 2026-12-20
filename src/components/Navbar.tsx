@@ -2,8 +2,7 @@ import { useRef, useState } from "react";
 import * as NavMenu from "@radix-ui/react-navigation-menu";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger, SheetTitle } from "@/components/ui/sheet";
-import { ChevronDown, Menu, Mail } from "lucide-react";
-import { business } from "@/config/business";
+import { ChevronDown, Menu } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 type NavLink = { label: string; href: string };
@@ -128,16 +127,9 @@ const Navbar = () => {
           </NavMenu.List>
         </NavMenu.Root>
 
-        {/* Below the widest screens the address is dropped from the button so the bar fits. */}
         <div className="hidden lg:flex items-center gap-3">
-          <Button variant="outline" size="sm" asChild>
-            <a href="/contact">Get Support</a>
-          </Button>
-          <Button size="sm" className="gap-2" asChild>
-            <a href={`mailto:${business.mailto}`} aria-label={`Email ${business.email}`}>
-              <Mail className="h-4 w-4" aria-hidden="true" />
-              <span className="hidden xl:inline">{business.email}</span>
-            </a>
+          <Button size="lg" className="h-12 px-7 text-base font-bold" asChild>
+            <a href="/cart">Order Online</a>
           </Button>
         </div>
 
@@ -182,16 +174,9 @@ const Navbar = () => {
                   </a>
                 ),
               )}
-              <Button variant="outline" className="mt-4" asChild>
-                <a href="/contact" onClick={() => setSheetOpen(false)}>
-                  Get Support
-                </a>
-              </Button>
-              {/* The full address is wider than the panel on a phone, so the button names the action instead. */}
-              <Button className="gap-2" asChild>
-                <a href={`mailto:${business.mailto}`} aria-label={`Email ${business.email}`}>
-                  <Mail className="h-4 w-4" aria-hidden="true" />
-                  Email us
+              <Button size="lg" className="mt-4 h-12 text-base font-bold" asChild>
+                <a href="/cart" onClick={() => setSheetOpen(false)}>
+                  Order Online
                 </a>
               </Button>
             </nav>

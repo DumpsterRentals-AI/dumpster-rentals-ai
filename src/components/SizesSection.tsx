@@ -15,13 +15,18 @@ const BEST_FOR: Record<number, string> = {
   40: "Major commercial projects and very large cleanouts. Best loaded from a dock or with machinery.",
 };
 
-const SizesSection = () => {
+type Props = {
+  /** "h1" where this section is the whole page, "h2" where it sits inside a longer one. */
+  headingLevel?: "h1" | "h2";
+};
+
+const SizesSection = ({ headingLevel: Heading = "h2" }: Props) => {
   const prices = useStartingPrices();
 
   return (
     <section id="sizes" className="py-16 md:py-20 bg-surface">
       <div className="container mx-auto px-4">
-        <h2 className="text-2xl font-bold text-center mb-3 text-foreground md:text-4xl">Dumpster Sizes</h2>
+        <Heading className="text-2xl font-bold text-center mb-3 text-foreground md:text-4xl">Dumpster Sizes</Heading>
         <p className="text-center text-muted-foreground max-w-2xl mx-auto mb-10">
           Every drawing below is on the same scale, next to a person 5 ft 9 in tall, so you can compare them by eye.
         </p>

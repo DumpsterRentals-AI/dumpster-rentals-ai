@@ -11,7 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { business } from "@/config/business";
 import { suggestAddresses, zipInText, type AddressSuggestion } from "@/lib/address-suggest";
 import { currentWasteTypes, mapWasteTypesToDb } from "@/lib/debris-types";
-import { getZipPricing, type SizeQuote } from "@/lib/quote-pricing";
+import { emailToBookHref, getQuote, type QuotedSize } from "@/lib/quote-pricing";
 import { fetchSizeOptions, formatCurrency, type SizeOption } from "@/lib/booking";
 import { formatDims, getSize, hasSize } from "@/lib/dumpster-sizes";
 
@@ -20,7 +20,7 @@ type Status = "idle" | "loading" | "ok" | "unserviceable" | "no-pricing" | "erro
 type Found = {
   zip: string;
   street: string;
-  sizes: SizeQuote[];
+  sizes: QuotedSize[];
   /** Rental days and included weight per size, when the price list has them. */
   included: Map<number, SizeOption>;
   estimatedFrom?: string;
@@ -105,7 +105,7 @@ const Cart = () => {
         return;
       }
       const [pricing, options] = await Promise.all([
-        getZipPricing(zip, mapWasteTypesToDb(debris)),
+        getQuote(zip, mapWasteTypesToDb(debris)),
         fetchSizeOptions(zip).catch(() => [] as SizeOption[]),
       ]);
       const sizes = (pricing?.sizes ?? []).filter((s) => hasSize(s.size_yards));
@@ -120,7 +120,7 @@ const Cart = () => {
       });
       setStatus(sizes.length > 0 ? "ok" : "no-pricing");
       const wanted = Number(params.get("size")?.replace(/\D/g, ""));
-      if (sizes.some((s) => s.size_yards === wanted)) setInCart(wanted);
+      if (sizes.some((s) => s.size_yards === wanted && s.bookable)) setInCart(wanted);
       window.setTimeout(() => resultsRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
     } catch {
       setStatus("error");
@@ -136,6 +136,8 @@ const Cart = () => {
 
   const stepsDone = [address.trim().length >= 5, debris.length > 0, status === "ok", inCart !== null];
   const current = stepsDone.indexOf(false);
+  // Prices are on screen but none of them can be ordered on the booking page.
+  const emailOnly = !!found?.sizes.length && found.sizes.every((size) => !size.bookable);
 
   const goOn = () => {
     if (!found || inCart === null) return;
@@ -255,7 +257,16 @@ const Cart = () => {
                         your location.
                       </p>
                     )}
-                    {found.sizes.map(({ size_yards, min_price }) => {
+                    {emailOnly && (
+                      <p className="text-sm text-foreground">
+                        We can't take online orders for {found.zip} yet. Pick a size to email us, or write to{" "}
+                        <a href={`mailto:${business.mailto}`} className="font-medium text-primary hover:underline">
+                          {business.email}
+                        </a>
+                        , and we'll confirm your price and book it for you.
+                      </p>
+                    )}
+                    {found.sizes.map(({ size_yards, min_price, bookable }) => {
                       const size = getSize(size_yards);
                       const extra = found.included.get(size_yards);
                       const chosen = inCart === size_yards;
@@ -295,24 +306,39 @@ const Cart = () => {
                               </p>
                             ) : null}
                             <div className="mt-4 flex flex-wrap items-center gap-3">
-                              <button
-                                type="button"
-                                aria-pressed={chosen}
-                                onClick={() => setInCart(chosen ? null : size_yards)}
-                                className={`inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition-colors ${
-                                  chosen
-                                    ? "border-2 border-primary bg-accent text-foreground"
-                                    : "bg-cta text-cta-foreground hover:bg-cta/90"
-                                }`}
-                              >
-                                {chosen ? (
-                                  <>
-                                    <Check className="h-4 w-4" aria-hidden="true" /> In your cart
-                                  </>
-                                ) : (
-                                  "Add to cart"
-                                )}
-                              </button>
+                              {bookable ? (
+                                <button
+                                  type="button"
+                                  aria-pressed={chosen}
+                                  onClick={() => setInCart(chosen ? null : size_yards)}
+                                  className={`inline-flex min-h-[2.75rem] items-center justify-center gap-2 rounded-xl px-5 text-sm font-bold transition-colors ${
+                                    chosen
+                                      ? "border-2 border-primary bg-accent text-foreground"
+                                      : "bg-cta text-cta-foreground hover:bg-cta/90"
+                                  }`}
+                                >
+                                  {chosen ? (
+                                    <>
+                                      <Check className="h-4 w-4" aria-hidden="true" /> In your cart
+                                    </>
+                                  ) : (
+                                    "Add to cart"
+                                  )}
+                                </button>
+                              ) : (
+                                <a
+                                  href={emailToBookHref({
+                                    zip: found.zip,
+                                    sizeYards: size_yards,
+                                    price: min_price,
+                                    street: found.street,
+                                    wasteTypes: debris,
+                                  })}
+                                  className="inline-flex min-h-[2.75rem] items-center justify-center rounded-xl border-2 border-primary px-5 text-sm font-bold text-primary transition-colors hover:bg-secondary"
+                                >
+                                  Email to book
+                                </a>
+                              )}
                               <Link to={`/dumpster-sizes/${size_yards}-yard`} className="text-sm text-primary hover:underline">
                                 View details
                               </Link>
@@ -325,14 +351,16 @@ const Cart = () => {
                       Dumpster dimensions may vary slightly, but the volume is accurate. Prices are before tax and are
                       subject to change.
                     </p>
-                    <button
-                      type="button"
-                      onClick={goOn}
-                      disabled={inCart === null}
-                      className="flex min-h-[3.25rem] w-full items-center justify-center rounded-xl bg-cta px-8 py-3 text-base font-bold text-cta-foreground shadow-md transition-colors hover:bg-cta/90 disabled:opacity-50 sm:w-auto"
-                    >
-                      Continue
-                    </button>
+                    {!emailOnly && (
+                      <button
+                        type="button"
+                        onClick={goOn}
+                        disabled={inCart === null}
+                        className="flex min-h-[3.25rem] w-full items-center justify-center rounded-xl bg-cta px-8 py-3 text-base font-bold text-cta-foreground shadow-md transition-colors hover:bg-cta/90 disabled:opacity-50 sm:w-auto"
+                      >
+                        Continue
+                      </button>
+                    )}
                   </div>
                 )}
               </div>

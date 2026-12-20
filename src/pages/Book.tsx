@@ -13,7 +13,7 @@ import {
   XCircle,
   Truck,
   ArrowLeft,
-  Phone,
+  Mail,
   Ruler,
 } from "lucide-react";
 import Navbar from "@/components/Navbar";
@@ -32,6 +32,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { toast } from "sonner";
+import { business } from "@/config/business";
 import {
   CUSTOMER_TYPES,
   DEADLINE_OPTIONS,
@@ -273,7 +274,7 @@ const Book = () => {
       setStep("done");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
-      toast.error("We couldn't place your order. Please try again or call us.");
+      toast.error(`We couldn't place your order. Please try again, or email ${business.email}.`);
     } finally {
       setSubmitting(false);
     }
@@ -441,9 +442,9 @@ const Book = () => {
                     <div className="flex items-start gap-3 text-sm text-muted-foreground bg-background border border-border rounded-lg p-4">
                       <XCircle className="h-5 w-5 text-destructive shrink-0 mt-0.5" />
                       <p>
-                        We don't service <strong>{zip}</strong> yet. Call{" "}
-                        <a href="tel:8885551234" className="text-primary font-medium">
-                          (888) 555-1234
+                        We don't service <strong>{zip}</strong> yet. Email{" "}
+                        <a href={`mailto:${business.mailto}`} className="text-primary font-medium hover:underline">
+                          {business.email}
                         </a>{" "}
                         and we'll do our best to help.
                       </p>
@@ -451,10 +452,14 @@ const Book = () => {
                   )}
                   {pricingState === "no-pricing" && (
                     <p className="text-sm text-muted-foreground">
-                      No online pricing for {zip} yet — please call{" "}
-                      <a href="tel:8885551234" className="text-primary font-medium">
-                        (888) 555-1234
-                      </a>
+                      We can't take online orders for {zip} yet. Email{" "}
+                      <a href={`mailto:${business.mailto}`} className="text-primary font-medium hover:underline">
+                        {business.email}
+                      </a>{" "}
+                      and we'll confirm your price and book it for you. You can also{" "}
+                      <Link to="/quote" className="text-primary font-medium hover:underline">
+                        check an estimated price
+                      </Link>
                       .
                     </p>
                   )}
@@ -472,6 +477,7 @@ const Book = () => {
                           <button
                             key={opt.size_yards}
                             type="button"
+                            aria-pressed={active}
                             onClick={() => setSelectedSize(opt)}
                             className={`rounded-lg border p-4 text-center transition-colors ${
                               active
@@ -882,7 +888,10 @@ const Book = () => {
                   </p>
                 ) : null}
                 <p className="text-center text-xs text-muted-foreground flex items-center justify-center gap-1">
-                  <Phone className="h-3 w-3" /> Prefer to book by phone? Call (888) 555-1234
+                  <Mail className="h-3 w-3" /> Questions before you book? Email{" "}
+                  <a href={`mailto:${business.mailto}`} className="text-primary font-medium hover:underline">
+                    {business.email}
+                  </a>
                 </p>
               </div>
             )}

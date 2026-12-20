@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AlertCircle, CalendarPlus, CheckCircle, Clock, CreditCard, Loader2, Lock, Phone } from "lucide-react";
+import { AlertCircle, CalendarPlus, CheckCircle, Clock, CreditCard, Loader2, Lock, Mail } from "lucide-react";
 import { toast } from "sonner";
 import Footer from "@/components/Footer";
 import Navbar from "@/components/Navbar";
 import { Button } from "@/components/ui/button";
+import { business } from "@/config/business";
 import {
   type CheckoutProblem,
   cardLabel,
@@ -182,7 +183,7 @@ const OrderPayment = () => {
       view = (
         <Panel icon={<AlertCircle className="h-14 w-14 text-warn mx-auto mb-4" />} heading="We couldn't check your payment">
           <p className="text-muted-foreground mb-6">
-            If you finished paying, you don't need to pay again. Check again in a moment, or call us and we'll look it
+            If you finished paying, you don't need to pay again. Check again in a moment, or email us and we'll look it
             up.
           </p>
           {checkAgain}
@@ -259,9 +260,9 @@ const OrderPayment = () => {
       <main className="container mx-auto px-4 py-12 md:py-16 max-w-3xl">
         {view}
         <p className="mt-6 text-center text-xs text-muted-foreground flex items-center justify-center gap-1">
-          <Phone className="h-3 w-3" /> Questions about your order? Call{" "}
-          <a href="tel:8885551234" className="text-primary font-medium">
-            (888) 555-1234
+          <Mail className="h-3 w-3" /> Questions about your order? Email{" "}
+          <a href={`mailto:${business.mailto}`} className="text-primary font-medium hover:underline">
+            {business.email}
           </a>
         </p>
       </main>

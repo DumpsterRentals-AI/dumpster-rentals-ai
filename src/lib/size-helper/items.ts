@@ -3,7 +3,7 @@
  * reader ("3 lawn chairs, a 70 inch TV and a couch") and a packing check that
  * tells us whether bulky pieces would stick out above the rim.
  */
-import { SIZES, type DumpsterSize } from "@/lib/dumpster-sizes";
+import { HELPER_SIZES, type DumpsterSize } from "@/lib/dumpster-sizes";
 import type { Estimate } from "@/lib/size-helper/projects";
 
 export const ITEM_KINDS = ["couch", "chair", "table", "flat", "tv", "appl", "bag", "cbox", "roll", "box"] as const;
@@ -412,14 +412,14 @@ export function itemTotals(list: ListedItem[]): ItemTotals {
 /** Turn an item list into a debris estimate, including the smallest size the pieces fit in. */
 export function itemsEstimate(list: ListedItem[]): Estimate {
   const { cubicFeet, pounds } = itemTotals(list);
-  const fits = list.length ? SIZES.find((s) => !sticksOut(list, s)) : undefined;
+  const fits = list.length ? HELPER_SIZES.find((s) => !sticksOut(list, s)) : undefined;
   return {
     // 10% extra because furniture never packs perfectly.
     volume: (cubicFeet / 27) * 1.1,
     tons: pounds / 2000,
     heavy: false,
     list: list.slice(),
-    minYards: fits ? fits.yd : list.length ? SIZES[SIZES.length - 1].yd : 0,
+    minYards: fits ? fits.yd : list.length ? HELPER_SIZES[HELPER_SIZES.length - 1].yd : 0,
   };
 }
 

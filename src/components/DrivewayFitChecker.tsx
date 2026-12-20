@@ -324,7 +324,7 @@ const DrivewayFitChecker = ({
 
   const fit = useMemo(() => checkFit(size, length, width), [size, length, width]);
   const tips = useMemo(() => siteAdvice(factors, fit), [factors, fit]);
-  const best = useMemo(() => largestComfortableSize(length, width), [length, width]);
+  const best = useMemo(() => largestComfortableSize(length, width, sizes), [length, width, sizes]);
   const dims = getDims(size);
   const style = STATUS_STYLE[fit.status];
   const StatusIcon = fit.status === "fits" ? CheckCircle2 : fit.status === "tight" ? AlertTriangle : XCircle;

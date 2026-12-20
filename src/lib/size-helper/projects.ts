@@ -3,7 +3,7 @@
  * dumpster size. Volumes and weights are typical industry figures and are a
  * guide only. No prices here: those come from Supabase.
  */
-import { LARGEST_SIZE, SIZES, SMALLEST_SIZE, type DumpsterSize } from "@/lib/dumpster-sizes";
+import { HELPER_SIZES, LARGEST_SIZE, SMALLEST_SIZE, type DumpsterSize } from "@/lib/dumpster-sizes";
 import type { ListedItem } from "@/lib/size-helper/items";
 
 export type Estimate = {
@@ -184,14 +184,14 @@ const HEADROOM = 1.15;
  */
 export function pickSize(volume: number, tons: number, heavy = false, minYards = 0): SizePick {
   const need = Math.max(0, volume) * HEADROOM;
-  let size = SIZES.find((s) => s.yd >= need) ?? LARGEST_SIZE;
+  let size = HELPER_SIZES.find((s) => s.yd >= need) ?? LARGEST_SIZE;
   let count = 1;
   if (need > LARGEST_SIZE.yd) {
     count = Math.ceil(need / LARGEST_SIZE.yd);
     size = LARGEST_SIZE;
   }
   if (minYards && count === 1 && !heavy && size.yd < minYards) {
-    size = SIZES.find((s) => s.yd === minYards) ?? size;
+    size = HELPER_SIZES.find((s) => s.yd === minYards) ?? size;
   }
   if (heavy) {
     size = SMALLEST_SIZE;
@@ -241,7 +241,7 @@ export function assess(estimate: Estimate, opts: { adjust?: number; compareYards
   const heavy = !!estimate.heavy;
   const recommended = pickSize(volume, tons, heavy, estimate.minYards);
   const canCompare = !heavy && recommended.count === 1;
-  const compared = canCompare && opts.compareYards ? SIZES.find((s) => s.yd === opts.compareYards) : undefined;
+  const compared = canCompare && opts.compareYards ? HELPER_SIZES.find((s) => s.yd === opts.compareYards) : undefined;
   const size = compared ?? recommended.size;
   const count = compared ? 1 : recommended.count;
   const isRecommended = size === recommended.size;

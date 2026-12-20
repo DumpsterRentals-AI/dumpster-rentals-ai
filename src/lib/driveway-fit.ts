@@ -128,12 +128,16 @@ export function checkFit(
   };
 }
 
-/** Largest size that fits without being tight, or null if none does. */
+/**
+ * Largest size that fits without being tight, or null if none does. Pass the
+ * sizes on offer where not every size can be chosen.
+ */
 export function largestComfortableSize(
   drivewayLength: number,
   drivewayWidth: number,
+  sizes: number[] = DUMPSTER_SIZES,
 ): number | null {
-  const fitting = DUMPSTER_SIZES.filter(
+  const fitting = sizes.filter(
     (s) => checkFit(s, drivewayLength, drivewayWidth).status === "fits",
   );
   return fitting.length ? Math.max(...fitting) : null;

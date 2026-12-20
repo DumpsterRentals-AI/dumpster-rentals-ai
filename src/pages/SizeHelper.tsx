@@ -27,7 +27,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { toast } from "sonner";
 import { business } from "@/config/business";
 import type { WasteType } from "@/lib/debris-types";
-import { SIZES, formatDims } from "@/lib/dumpster-sizes";
+import { HELPER_SIZES, formatDims } from "@/lib/dumpster-sizes";
 import { useStartingPrices } from "@/lib/starting-prices";
 import {
   fetchSizeOptions,
@@ -789,7 +789,7 @@ const SizeHelper = () => {
                     : "Heavy or very large loads have one right answer, so there is nothing to compare."}
                 </p>
                 <div className="space-y-2">
-                  {SIZES.map((s) => {
+                  {HELPER_SIZES.map((s) => {
                     const active = result.size.yd === s.yd;
                     const recommended = result.recommended.size.yd === s.yd;
                     const from = prices.data?.[s.yd];
@@ -841,7 +841,7 @@ const SizeHelper = () => {
               if (found.zip) setZipInput((z) => z || found.zip);
             }}
             sizeYards={result.size.yd}
-            availableSizes={result.canCompare ? undefined : [result.size.yd]}
+            availableSizes={result.canCompare ? HELPER_SIZES.map((s) => s.yd) : [result.size.yd]}
             onChange={(info) => {
               setSpotInfo(info);
               if (result.canCompare && info.sizeYards !== result.size.yd) {

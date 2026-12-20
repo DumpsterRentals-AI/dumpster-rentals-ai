@@ -28,6 +28,13 @@ const sizesData: Record<string, SizeData> = {
     whatNot: ["Hazardous materials", "Tires", "Batteries", "Paint"],
     related: ["15-yard", "20-yard"],
   },
+  "12-yard": {
+    yard: 12, subheadline: "A step up from the 10 yard for yard cleanups and bathroom remodels.",
+    desc: "Best for: Yard cleanups, bathroom remodels, small cleanouts.",
+    whatFits: ["Brush and yard waste", "Bathroom fixtures and tile", "Old furniture", "Small renovation debris"],
+    whatNot: ["Hazardous materials", "Tires", "Batteries", "Paint"],
+    related: ["10-yard", "15-yard"],
+  },
   "15-yard": {
     yard: 15, subheadline: "The perfect middle ground for medium cleanouts.",
     desc: "Best for: Medium cleanouts, small remodels, yard waste removal.",
@@ -67,6 +74,8 @@ const DumpsterSizeDetail = () => {
 
   const dims = getSize(data.yard);
   const from = prices.data?.[data.yard];
+  // A size with no price can't be ordered on the booking page, so its button asks for a quote instead.
+  const quoteOnly = !from && !prices.isLoading && !prices.isError;
 
   return (
     <div className="min-h-screen bg-background">
@@ -113,7 +122,7 @@ const DumpsterSizeDetail = () => {
         {/* Book CTA */}
         <div className="flex flex-col sm:flex-row items-center justify-center gap-3 mb-12">
           <Button variant="cta" className="font-bold px-10 py-6 text-base" asChild>
-            <Link to={`/book?size=${data.yard}`}>Book This Size</Link>
+            {quoteOnly ? <Link to="/contact">Ask for a Quote</Link> : <Link to={`/book?size=${data.yard}`}>Book This Size</Link>}
           </Button>
           <Button variant="outline" className="py-6 border-primary text-primary hover:bg-secondary hover:text-primary" asChild>
             <Link to="/size-helper">Not sure? Use the size helper</Link>

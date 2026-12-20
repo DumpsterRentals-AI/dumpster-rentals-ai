@@ -1,59 +1,109 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import DumpsterDiagram from "@/components/DumpsterDiagram";
 import { SIZES, formatDims } from "@/lib/dumpster-sizes";
 import { useStartingPrices } from "@/lib/starting-prices";
 import { formatCurrency } from "@/lib/booking";
 
-/** What each size is good for. Dimensions and prices are not written here. */
+/** What each size is good for, in a few words. Dimensions and prices are not written here. */
 const BEST_FOR: Record<number, string> = {
-  10: "Small cleanouts, garage cleanups and minor renovations. Also the size for concrete, dirt and brick.",
-  15: "The middle ground: medium cleanouts, small remodels and yard waste when a 10 yard isn't quite enough.",
-  20: "Our most popular size. Medium remodels, roofing jobs and basement or attic cleanouts, with a low side for easy loading.",
-  30: "Large construction projects, major renovations and whole-home cleanouts.",
-  40: "Major commercial projects and very large cleanouts. Best loaded from a dock or with machinery.",
+  10: "Small cleanouts, minor renovations, concrete and dirt",
+  12: "Yard cleanups, bathroom remodels",
+  15: "Medium cleanouts, small remodels, yard waste",
+  20: "Most popular: medium remodels, roofing jobs, basement cleanouts",
+  30: "Large construction, major renovations, whole-home cleanouts",
+  40: "Major commercial projects, very large cleanouts",
 };
 
-const SizesSection = () => {
+/** Where each size usually goes. A guide only: the size helper checks a real driveway. */
+const DRIVEWAY_FIT: Record<number, string> = {
+  10: "Fits most driveways",
+  12: "Fits most driveways",
+  15: "Fits most driveways",
+  20: "Fits most driveways",
+  30: "Fits a two-car driveway",
+  40: "Best on a job site",
+};
+
+const COLUMNS = ["Size", "Pickup Truck Loads", "Typical Weight", "Best For", "Dimensions", "Driveway Fit"];
+
+/**
+ * One value in a size's row. On a wide screen it is a table cell under its
+ * column heading. On a phone or tablet the headings are hidden and each size
+ * becomes its own block, so every value carries its own label.
+ */
+const Cell = ({ label, nowrap = false, children }: { label: string; nowrap?: boolean; children: ReactNode }) => (
+  <td className="flex items-baseline justify-between gap-4 py-1 text-muted-foreground lg:table-cell lg:px-4 lg:py-4 lg:text-center lg:align-middle">
+    <span className="shrink-0 font-semibold text-foreground lg:hidden">{label}</span>
+    <span className={`text-right lg:text-center ${nowrap ? "whitespace-nowrap" : ""}`}>{children}</span>
+  </td>
+);
+
+type Props = {
+  /** "h1" where this section is the whole page, "h2" where it sits inside a longer one. */
+  headingLevel?: "h1" | "h2";
+};
+
+const SizesSection = ({ headingLevel: Heading = "h2" }: Props) => {
   const prices = useStartingPrices();
 
   return (
     <section id="sizes" className="py-16 md:py-20 bg-surface">
       <div className="container mx-auto px-4">
-        <h2 className="text-2xl font-bold text-center mb-3 text-foreground md:text-4xl">Dumpster Sizes</h2>
+        <Heading className="text-2xl font-bold text-center mb-3 text-foreground md:text-4xl">Dumpster Sizes</Heading>
         <p className="text-center text-muted-foreground max-w-2xl mx-auto mb-10">
           Every drawing below is on the same scale, next to a person 5 ft 9 in tall, so you can compare them by eye.
         </p>
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-5 max-w-6xl mx-auto">
-          {SIZES.map((s) => {
-            const from = prices.data?.[s.yd];
-            return (
-              <Card key={s.yd} className="bg-card border-border shadow-sm text-center flex flex-col">
-                <CardHeader className="pb-2 px-4">
-                  <DumpsterDiagram yards={s.yd} labels={false} className="mb-2" />
-                  <CardTitle className="text-2xl font-bold text-foreground">{s.yd} Yard</CardTitle>
-                  <p className="text-sm font-medium text-muted-foreground">{formatDims(s)}</p>
-                </CardHeader>
-                <CardContent className="space-y-2 text-sm text-muted-foreground flex-1 px-4">
-                  <p className="text-base font-bold text-primary min-h-6">
-                    {from ? `From ${formatCurrency(from)}` : prices.isLoading ? "" : "Ask for a quote"}
-                  </p>
-                  <p>About {s.pickupLoads} pickup truck loads</p>
-                  <p className="text-xs leading-relaxed">{BEST_FOR[s.yd]}</p>
-                </CardContent>
-                <CardFooter className="justify-center pb-5 px-4">
-                  <Button variant="outline" className="w-full border-primary text-primary hover:bg-secondary hover:text-primary" asChild>
-                    <Link to={`/dumpster-sizes/${s.yd}-yard`}>Learn more</Link>
-                  </Button>
-                </CardFooter>
-              </Card>
-            );
-          })}
+        <div className="mx-auto max-w-6xl overflow-hidden rounded-xl border border-border bg-card shadow-sm">
+          <table className="block w-full text-sm lg:table">
+            <thead className="hidden bg-primary text-primary-foreground lg:table-header-group">
+              <tr>
+                {COLUMNS.map((column) => (
+                  <th key={column} scope="col" className="px-4 py-4 text-center font-bold leading-tight">
+                    {column}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody className="grid gap-px bg-border sm:grid-cols-2 lg:table-row-group lg:bg-transparent">
+              {SIZES.map((s) => {
+                const from = prices.data?.[s.yd];
+                return (
+                  <tr
+                    key={s.yd}
+                    className="block bg-card p-4 sm:last:odd:col-span-2 lg:table-row lg:border-b lg:border-border lg:p-0 lg:last:border-b-0 lg:even:bg-muted/50"
+                  >
+                    <th scope="row" className="block pb-3 text-left font-normal lg:table-cell lg:px-4 lg:py-4 lg:align-middle">
+                      <div className="flex items-center gap-4">
+                        <DumpsterDiagram yards={s.yd} labels={false} className="w-28 shrink-0" />
+                        <div className="whitespace-nowrap">
+                          <Link
+                            to={`/dumpster-sizes/${s.yd}-yard`}
+                            className="text-lg font-bold text-foreground hover:text-primary hover:underline"
+                          >
+                            {s.yd} Yard
+                          </Link>
+                          <p className="min-h-5 text-sm font-bold text-primary">
+                            {from ? `From ${formatCurrency(from)}` : prices.isLoading ? "" : "Ask for a quote"}
+                          </p>
+                        </div>
+                      </div>
+                    </th>
+                    <Cell label={COLUMNS[1]} nowrap>About {s.pickupLoads}</Cell>
+                    <Cell label={COLUMNS[2]} nowrap>{s.typicalTons} tons</Cell>
+                    <Cell label={COLUMNS[3]}>{BEST_FOR[s.yd]}</Cell>
+                    <Cell label={COLUMNS[4]} nowrap>{formatDims(s)}</Cell>
+                    <Cell label={COLUMNS[5]}>{DRIVEWAY_FIT[s.yd]}</Cell>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
         <p className="text-center text-xs text-muted-foreground mt-6 max-w-2xl mx-auto">
           “From” is our lowest current price for that size. Your price, rental period and included weight depend on your
-          ZIP and are shown before you book.
+          ZIP and are shown before you book. Driveway fit is a guide: the size helper checks your own driveway.
         </p>
         <div className="text-center mt-8">
           <Button variant="cta" size="lg" asChild>

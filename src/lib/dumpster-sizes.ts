@@ -25,6 +25,7 @@ export type DumpsterSize = {
 
 export const SIZES: DumpsterSize[] = [
   { yd: 10, length: 12, width: 8, height: 3.5, pickupLoads: 4, bags: "50 to 70", typicalTons: "1–2", maxTons: 2 },
+  { yd: 12, length: 14, width: 7.5, height: 4, pickupLoads: 5, bags: "60 to 80", typicalTons: "1–2", maxTons: 2 },
   { yd: 15, length: 16, width: 8, height: 4, pickupLoads: 6, bags: "80 to 100", typicalTons: "2–3", maxTons: 3 },
   { yd: 20, length: 22, width: 8, height: 4, pickupLoads: 8, bags: "110 to 130", typicalTons: "2–4", maxTons: 4 },
   { yd: 30, length: 22, width: 8, height: 6, pickupLoads: 12, bags: "170 to 190", typicalTons: "3–5", maxTons: 5 },
@@ -36,10 +37,21 @@ export const SIZE_YARDS = SIZES.map((s) => s.yd);
 export const LARGEST_SIZE = SIZES[SIZES.length - 1];
 export const SMALLEST_SIZE = SIZES[0];
 
+/** The 20 yard, the most common size. */
+const MOST_COMMON_SIZE = SIZES.find((s) => s.yd === 20) as DumpsterSize;
+
 /** Look a size up by yards. Falls back to the 20 yard, the most common size. */
 export function getSize(yd: number): DumpsterSize {
-  return SIZES.find((s) => s.yd === yd) ?? SIZES[2];
+  return SIZES.find((s) => s.yd === yd) ?? MOST_COMMON_SIZE;
 }
+
+/**
+ * The sizes the size helper picks from and compares. The 12 yard is listed on
+ * the site but has no prices yet, so the helper keeps to the sizes around it:
+ * a load that fits a 12 yard is still sent to the 15 yard, which can be booked
+ * online. Remove the filter once the 12 yard has prices.
+ */
+export const HELPER_SIZES = SIZES.filter((s) => s.yd !== 12);
 
 export function hasSize(yd: number): boolean {
   return SIZES.some((s) => s.yd === yd);

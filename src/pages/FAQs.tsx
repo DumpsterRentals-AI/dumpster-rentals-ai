@@ -57,7 +57,8 @@ const faqSections: Array<{ title: string; items: Faq[] }> = [
         q: "Will it fit in my driveway?",
         a: (
           <>
-            Our dumpsters are {SIZES[0].width} ft wide and from {SIZES[0].length} to {SIZES[SIZES.length - 1].length} ft
+            Our dumpsters are up to {Math.max(...SIZES.map((s) => s.width))} ft wide and from {SIZES[0].length} to{" "}
+            {SIZES[SIZES.length - 1].length} ft
             long. Enter rough driveway measurements in the {helperLink} to see a to-scale, top-down drawing, including
             room for the truck and the rear door.
           </>

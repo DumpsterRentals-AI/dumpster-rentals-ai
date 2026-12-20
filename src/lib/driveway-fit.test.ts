@@ -48,6 +48,12 @@ describe("largestComfortableSize", () => {
   it("returns null when nothing fits comfortably", () => {
     expect(largestComfortableSize(15, 12)).toBeNull();
   });
+
+  it("only looks at the sizes on offer", () => {
+    // A 12 yard leaves room for the door on a 22 ft driveway. Where it can't be chosen, the 10 yard is the answer.
+    expect(largestComfortableSize(22, 12)).toBe(12);
+    expect(largestComfortableSize(22, 12, [10, 15, 20, 30])).toBe(10);
+  });
 });
 
 describe("siteAdvice and placementSummary", () => {
@@ -78,7 +84,7 @@ describe("siteAdvice and placementSummary", () => {
 
 describe("shared size data", () => {
   it("uses the same dimensions as the shared size file", () => {
-    expect(DUMPSTER_SIZES).toEqual([10, 15, 20, 30, 40]);
+    expect(DUMPSTER_SIZES).toEqual([10, 12, 15, 20, 30, 40]);
     for (const size of SIZES) {
       expect(getDims(size.yd)).toEqual({ length: size.length, width: size.width, height: size.height });
     }

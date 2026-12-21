@@ -55,5 +55,7 @@ Rules for the private tables:
 - Nothing from a hauler's terms is shown to customers.
 - `hauler_service_zips` is what a hauler says it covers; `service_zip_codes` is where the
   site sells. They are different lists on purpose.
+- `hauler_fee_schedules` is an older table with one column per fee. It is empty and nothing
+  reads it. Put fees in `hauler_fees`, which also records the tier and the unit.
 - `src/integrations/supabase/types.ts` can be behind the database (the `hauler_*` tables
   are not in it yet). Regenerate it before relying on it for a table.

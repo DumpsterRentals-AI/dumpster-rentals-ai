@@ -1,4 +1,5 @@
 import { LARGEST_SIZE, PERSON_HEIGHT_FT, getSize } from "@/lib/dumpster-sizes";
+import { cn } from "@/lib/utils";
 
 type Level = "ok" | "warn" | "bad";
 
@@ -58,7 +59,8 @@ const DumpsterDiagram = ({ yards, fill, level = "ok", sharedScale = true, labels
   return (
     <svg
       viewBox={`0 0 ${totalW} ${totalH}`}
-      className={`w-full ${className}`}
+      // A width passed in replaces the full width. Left side by side, the stylesheet's order would pick between them.
+      className={cn("w-full", className)}
       role="img"
       aria-label={`Side view to scale: ${size.yd} yard dumpster, ${size.length} feet long and ${size.height} feet high, next to a person 5 feet 9 inches tall.${
         shown != null ? ` The load fills about ${Math.round(shown * 100)} percent.` : ""

@@ -12,7 +12,7 @@ const BEST_FOR: Record<number, string> = {
   12: "Yard cleanups, bathroom remodels",
   15: "Medium cleanouts, small remodels, yard waste",
   20: "Most popular: medium remodels, roofing jobs, basement cleanouts",
-  30: "Large construction, major renovations, whole-home cleanouts",
+  30: "Construction sites, major renovations, whole-home cleanouts",
   40: "Major commercial projects, very large cleanouts",
 };
 
@@ -22,8 +22,8 @@ const DRIVEWAY_FIT: Record<number, string> = {
   12: "Fits most driveways",
   15: "Fits most driveways",
   20: "Fits most driveways",
-  30: "Fits a two-car driveway",
-  40: "Best on a job site",
+  30: "Best on a construction site",
+  40: "Best on a commercial site",
 };
 
 const COLUMNS = ["Size", "Pickup Truck Loads", "Typical Weight", "Best For", "Dimensions", "Driveway Fit"];
@@ -34,7 +34,7 @@ const COLUMNS = ["Size", "Pickup Truck Loads", "Typical Weight", "Best For", "Di
  * becomes its own block, so every value carries its own label.
  */
 const Cell = ({ label, nowrap = false, children }: { label: string; nowrap?: boolean; children: ReactNode }) => (
-  <td className="flex items-baseline justify-between gap-4 py-1 text-muted-foreground lg:table-cell lg:px-4 lg:py-4 lg:text-center lg:align-middle">
+  <td className="flex items-baseline justify-between gap-4 py-1 text-foreground lg:table-cell lg:px-4 lg:py-4 lg:text-center lg:align-middle">
     <span className="shrink-0 font-semibold text-foreground lg:hidden">{label}</span>
     <span className={`text-right lg:text-center ${nowrap ? "whitespace-nowrap" : ""}`}>{children}</span>
   </td>
@@ -59,8 +59,9 @@ const SizesSection = ({ headingLevel: Heading = "h2" }: Props) => {
           <table className="block w-full text-sm lg:table">
             <thead className="hidden bg-primary text-primary-foreground lg:table-header-group">
               <tr>
+                {/* At 125% or 150% screen scaling a hairline of the card shows between header cells. Each cell's ::after covers the join. */}
                 {COLUMNS.map((column) => (
-                  <th key={column} scope="col" className="px-4 py-4 text-center font-bold leading-tight">
+                  <th key={column} scope="col" className="relative px-4 py-4 text-center font-bold leading-tight after:absolute after:inset-y-0 after:-right-px after:w-0.5 after:bg-primary after:content-['']">
                     {column}
                   </th>
                 ))}

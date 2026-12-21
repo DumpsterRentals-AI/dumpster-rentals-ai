@@ -84,6 +84,24 @@ describe("dumpster sizes page", () => {
     ]);
   });
 
+  it("gives each drawing one width, so it cannot push the size name out of its cell", () => {
+    show("/dumpster-sizes");
+
+    const drawings = within(table()).getAllByRole("img");
+    expect(drawings).toHaveLength(SIZES.length);
+    for (const drawing of drawings) {
+      expect([...drawing.classList].filter((name) => /^w-/.test(name))).toEqual(["w-28"]);
+    }
+  });
+
+  it("points construction sites to the 30 yard", () => {
+    show("/dumpster-sizes");
+
+    const [, , bestFor, , fit] = cells(30).map((cell) => cell.lastElementChild?.textContent ?? "");
+    expect(bestFor).toMatch(/^Construction sites/);
+    expect(fit).toBe("Best on a construction site");
+  });
+
   it("shows the price Supabase gave for a size, and asks for a quote where it gave none", () => {
     show("/dumpster-sizes");
 

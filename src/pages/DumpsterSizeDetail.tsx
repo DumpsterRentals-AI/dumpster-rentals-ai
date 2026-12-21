@@ -50,8 +50,8 @@ const sizesData: Record<string, SizeData> = {
     related: ["15-yard", "30-yard"],
   },
   "30-yard": {
-    yard: 30, subheadline: "Built for large construction and major renovation projects.",
-    desc: "Best for: Large construction, major renovations, demolition jobs.",
+    yard: 30, subheadline: "Built for construction sites and major renovation projects.",
+    desc: "Best for: Construction sites, major renovations, demolition jobs.",
     whatFits: ["Framing and siding", "Lumber", "Large amounts of debris", "Demolition waste"],
     whatNot: ["Hazardous materials", "Tires", "Batteries", "Paint"],
     related: ["20-yard", "40-yard"],

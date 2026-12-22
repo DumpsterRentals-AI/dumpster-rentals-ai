@@ -50,7 +50,7 @@ import {
   readHelperHandoff,
   submitBooking,
 } from "@/lib/booking";
-import { checkoutEnabled, formatMoney, readOrderSummary, saveOrderSummary } from "@/lib/payments";
+import { checkoutEnabled, formatMoney, readOrderSummary, savedCardNotice, saveOrderSummary } from "@/lib/payments";
 import { downloadCalendar } from "@/lib/size-helper/calendar";
 import { readQuoteHandoff } from "@/lib/quote-handoff";
 import { DEFAULT_WASTE_TYPE, currentWasteTypes } from "@/lib/debris-types";
@@ -886,6 +886,9 @@ const Book = () => {
                   <p className="text-center text-xs text-muted-foreground">
                     Next you'll pay by card on Stripe's secure page. This site never sees your card number.
                   </p>
+                ) : null}
+                {payOnline && savedCardNotice(selectedSize) ? (
+                  <p className="text-center text-xs text-muted-foreground">{savedCardNotice(selectedSize)}</p>
                 ) : null}
                 <p className="text-center text-xs text-muted-foreground flex items-center justify-center gap-1">
                   <Mail className="h-3 w-3" /> Questions before you book? Email{" "}

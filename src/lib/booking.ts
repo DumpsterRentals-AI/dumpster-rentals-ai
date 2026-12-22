@@ -125,6 +125,8 @@ export interface SizeOption {
   rental_period_days: number | null;
   tonnage_included: number | null;
   tonnage_overage_rate: number | null;
+  /** Dollars per day past the rental period. */
+  rental_period_overage?: number | null;
   pricing_id: string | null;
 }
 
@@ -172,7 +174,7 @@ export async function fetchSizeOptions(zip: string): Promise<SizeOption[]> {
   const { data, error } = await supabase
     .from("quote_engine_results")
     .select(
-      "id,size_yards,sell_price,tax_rate,rental_period_days,tonnage_included,tonnage_overage_rate",
+      "id,size_yards,sell_price,tax_rate,rental_period_days,rental_period_overage,tonnage_included,tonnage_overage_rate",
     )
     .eq("zip_code", zip)
     .order("size_yards", { ascending: true });
@@ -190,6 +192,7 @@ export async function fetchSizeOptions(zip: string): Promise<SizeOption[]> {
         rental_period_days: row.rental_period_days ?? null,
         tonnage_included: row.tonnage_included ?? null,
         tonnage_overage_rate: row.tonnage_overage_rate ?? null,
+        rental_period_overage: row.rental_period_overage ?? null,
         pricing_id: row.id ?? null,
       });
     }

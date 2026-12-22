@@ -1,7 +1,7 @@
 /** The Stripe side of the order payment functions. */
 import Stripe from "npm:stripe@23.4.0";
 import type { Gateway } from "./payments.ts";
-import { sessionParams, toCheckoutSession, usableKey } from "./stripe-map.ts";
+import { chargeParams, sessionParams, toChargeResult, toCheckoutSession, usableKey } from "./stripe-map.ts";
 
 /**
  * The Stripe secret key, read from the function secrets. STRIPE_CHECKOUT_KEY
@@ -39,6 +39,30 @@ export function stripeGateway(key: string): Gateway {
       } catch (error) {
         if (error instanceof Stripe.errors.StripeInvalidRequestError && error.code === "resource_missing") {
           return null;
+        }
+        throw error;
+      }
+    },
+
+    async chargeSavedCard(input) {
+      try {
+        const intent = await stripe.paymentIntents.create(chargeParams(input), {
+          idempotencyKey: input.idempotencyKey,
+        });
+        const result = toChargeResult(intent);
+        // A charge left waiting for the customer would sit open on their card. Close it.
+        if (result.outcome === "declined") await stripe.paymentIntents.cancel(intent.id).catch(() => undefined);
+        return result;
+      } catch (error) {
+        // A refused card arrives as an error that carries the attempt. Anything else means the result is unknown.
+        if (error instanceof Stripe.errors.StripeCardError) {
+          const intent = error.payment_intent;
+          if (intent) await stripe.paymentIntents.cancel(intent.id).catch(() => undefined);
+          return toChargeResult({
+            id: intent?.id ?? "",
+            status: "requires_payment_method",
+            last_payment_error: { code: error.code, decline_code: error.decline_code, message: error.message },
+          });
         }
         throw error;
       }

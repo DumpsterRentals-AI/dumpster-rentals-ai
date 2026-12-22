@@ -326,6 +326,7 @@ describe("what we read back from Stripe", () => {
   it("maps a paid session", () => {
     expect(toCheckoutSession(paid)).toEqual({
       id: "cs_test_1",
+      savedCard: null,
       status: "complete",
       paid: true,
       url: null,

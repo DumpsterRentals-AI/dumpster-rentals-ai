@@ -305,3 +305,31 @@ export function cardLabel(card: PaymentStatus["card"]): string | null {
   if (!card?.last4 || !/^\d{4}$/.test(card.last4)) return null;
   return `${CARD_NAMES[card.brand ?? ""] ?? "Card"} ending in ${card.last4}`;
 }
+
+/**
+ * What the customer is told, before leaving for the payment page, about their
+ * card being kept for extra charges. The payment page repeats it beside the Pay
+ * button, in the server's own words. Null when the price list gives no rates,
+ * in which case the card is not kept.
+ */
+export function savedCardNotice(size: {
+  tonnage_overage_rate?: number | null;
+  tonnage_included?: number | null;
+  rental_period_overage?: number | null;
+  rental_period_days?: number | null;
+}): string | null {
+  const rate = (n: number | null | undefined) => (typeof n === "number" && Number.isFinite(n) && n > 0 ? n : null);
+  const tonRate = rate(size.tonnage_overage_rate);
+  const dayRate = rate(size.rental_period_overage);
+  const parts: string[] = [];
+  if (tonRate !== null) {
+    const included = rate(size.tonnage_included);
+    parts.push(`${formatMoney(tonRate)} for each ton${included !== null ? ` over the ${included} included` : " over the included weight"}`);
+  }
+  if (dayRate !== null) {
+    const days = rate(size.rental_period_days);
+    parts.push(`${formatMoney(dayRate)} for each day${days !== null ? ` past the ${days}-day rental` : " past the rental period"}`);
+  }
+  if (parts.length === 0) return null;
+  return `Your card is saved with Stripe so we can charge it after pickup for extras on this order only: ${parts.join(", and ")}. We email a receipt for any extra charge.`;
+}

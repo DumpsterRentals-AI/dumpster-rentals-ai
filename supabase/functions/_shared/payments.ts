@@ -35,7 +35,34 @@ export type OrderForPayment = {
   checkout_token: string | null;
 };
 
-export type PriceRow = { id: string; sell_price: number };
+export type PriceRow = {
+  id: string;
+  sell_price: number;
+  /** What the price list says extra weight and extra days cost. Missing on a row that does not say. */
+  tonRate?: number | null;
+  dayRate?: number | null;
+  tonsIncluded?: number | null;
+  daysIncluded?: number | null;
+};
+
+/**
+ * The extra charges a customer agrees to when their card is saved: dollars per
+ * ton over the included weight, and dollars per day past the rental period.
+ * A null rate means that kind of extra charge was not agreed and can't be made.
+ */
+export type OverageTerms = {
+  tonRate: number | null;
+  dayRate: number | null;
+  tonsIncluded: number | null;
+  daysIncluded: number | null;
+};
+
+/** A card saved with Stripe at checkout, and the terms the customer was shown when it was saved. */
+export type SavedCard = {
+  customerId: string;
+  paymentMethodId: string;
+  terms: OverageTerms;
+};
 export type Pricing = { rows: PriceRow[]; taxRate: number };
 export type OrderPrice = { baseCents: number; taxCents: number; totalCents: number };
 
@@ -58,6 +85,8 @@ export type CheckoutSession = {
     state: string | null;
     zip: string | null;
   } | null;
+  /** Set when the customer paid on a page that asked to keep the card for extra charges. */
+  savedCard?: SavedCard | null;
 };
 
 export type NewSession = {
@@ -67,6 +96,8 @@ export type NewSession = {
   baseCents: number;
   taxCents: number;
   email: string | null;
+  /** When set, the payment page says the card is kept for these charges and Stripe saves it. */
+  overage?: OverageTerms | null;
   successUrl: string;
   cancelUrl: string;
   /** The same key always returns the same payment page, so a double click cannot open two. */
@@ -77,7 +108,28 @@ export interface Gateway {
   createSession(input: NewSession): Promise<{ id: string; url: string | null }>;
   /** Null when Stripe has no such session. */
   getSession(id: string): Promise<CheckoutSession | null>;
+  /** Charge a saved card. Throws when Stripe could not be reached, so the result is not known. */
+  chargeSavedCard?(input: CardCharge): Promise<CardChargeResult>;
 }
+
+/** A charge to a saved card, made later with the customer not present. */
+export type CardCharge = {
+  customerId: string;
+  paymentMethodId: string;
+  amountCents: number;
+  description: string;
+  receiptEmail: string | null;
+  metadata: Record<string, string>;
+  /** The same key never charges twice (Stripe keeps keys for 24 hours). */
+  idempotencyKey: string;
+};
+
+export type CardChargeResult =
+  | { outcome: "charged"; paymentIntentId: string }
+  /** The bank said no, or wants the customer to approve it in person. Nothing was taken. */
+  | { outcome: "declined"; code: string; message: string; paymentIntentId: string | null }
+  /** Stripe accepted it but has not settled it yet. */
+  | { outcome: "processing"; paymentIntentId: string };
 
 export type PaymentRow = { id: string; status: string; processor_ref: string | null };
 
@@ -101,6 +153,50 @@ export type PaymentInsert = PaymentPatch & {
   processor_ref: string;
 };
 
+export type SavedCardRow = SavedCard & {
+  order_id: string;
+  card_brand: string | null;
+  card_last4: string | null;
+  consent_text: string;
+  consented_at: string;
+};
+
+export type OverageRow = {
+  id: string;
+  order_id: string;
+  request_id: string;
+  extra_tons: number;
+  extra_days: number;
+  amount: number;
+  repeat_seq: number;
+  status: string;
+  processor_txn_id: string | null;
+  failure_code: string | null;
+  failure_message: string | null;
+  created_at: string;
+};
+
+export type OverageInsert = {
+  order_id: string;
+  request_id: string;
+  extra_tons: number;
+  extra_days: number;
+  ton_rate: number | null;
+  day_rate: number | null;
+  amount: number;
+  /** 0 for the first charge of these amounts on an order. The database allows one live charge per number. */
+  repeat_seq: number;
+  note: string | null;
+};
+
+export type OveragePatch = {
+  status: string;
+  processor_txn_id?: string | null;
+  failure_code?: string | null;
+  failure_message?: string | null;
+  captured_at?: string | null;
+};
+
 export interface Store {
   getOrder(id: string): Promise<OrderForPayment | null>;
   /** Active price rows for a ZIP and size, and that ZIP's tax rate. */
@@ -109,6 +205,15 @@ export interface Store {
   findPaymentBySession(sessionId: string): Promise<PaymentRow | null>;
   insertPayment(row: PaymentInsert): Promise<void>;
   updatePayment(id: string, patch: PaymentPatch): Promise<void>;
+  /** Keep the saved card for an order. An order that already has one keeps it. */
+  saveCard?(row: SavedCardRow): Promise<void>;
+  getSavedCard?(orderId: string): Promise<SavedCardRow | null>;
+  findOrderByNumber?(orderNumber: string): Promise<OrderForPayment | null>;
+  findOverageByRequest?(requestId: string): Promise<OverageRow | null>;
+  listOverages?(orderId: string): Promise<OverageRow[]>;
+  /** Null when the database refused it as a second copy of a charge that is already there. */
+  insertOverage?(row: OverageInsert): Promise<OverageRow | null>;
+  updateOverage?(id: string, patch: OveragePatch): Promise<void>;
 }
 
 export type Deps = {
@@ -133,11 +238,56 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const SESSION_ID = /^cs_[A-Za-z0-9_]{8,250}$/;
 
 /** Compare two secrets without stopping at the first difference. */
-function sameSecret(a: string, b: string): boolean {
+export function sameSecret(a: string, b: string): boolean {
   if (a.length !== b.length) return false;
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
+}
+
+/** The price row an order is charged from: its own when still active, otherwise the lowest for its ZIP and size. */
+function priceRow(order: Pick<OrderForPayment, "pricing_id">, pricing: Pricing): PriceRow | null {
+  const rows = pricing.rows.filter((r) => Number.isFinite(r.sell_price) && r.sell_price > 0);
+  if (rows.length === 0) return null;
+  return (
+    rows.find((r) => r.id === order.pricing_id) ??
+    rows.reduce((lowest, r) => (r.sell_price < lowest.sell_price ? r : lowest))
+  );
+}
+
+const positive = (n: unknown): number | null => {
+  const value = Number(n);
+  return n != null && Number.isFinite(value) && value > 0 ? round2(value) : null;
+};
+
+/**
+ * The extra-charge rates for an order, from the same price row it is charged
+ * from. Null when the price list gives no rate, so the card is not saved.
+ */
+export function overageTerms(order: Pick<OrderForPayment, "pricing_id">, pricing: Pricing): OverageTerms | null {
+  const row = priceRow(order, pricing);
+  const tonRate = positive(row?.tonRate);
+  const dayRate = positive(row?.dayRate);
+  if (!row || (tonRate === null && dayRate === null)) return null;
+  return { tonRate, dayRate, tonsIncluded: positive(row.tonsIncluded), daysIncluded: positive(row.daysIncluded) };
+}
+
+const dollars = (n: number) => (Number.isInteger(n) ? `$${n}` : `$${n.toFixed(2)}`);
+
+/** The words the customer agrees to when their card is saved. Shown on the payment page and kept with the card. */
+export function consentText(terms: OverageTerms): string {
+  const parts: string[] = [];
+  if (terms.tonRate !== null) {
+    parts.push(
+      `${dollars(terms.tonRate)} for each ton${terms.tonsIncluded !== null ? ` over the ${terms.tonsIncluded} included` : " over the included weight"}`,
+    );
+  }
+  if (terms.dayRate !== null) {
+    parts.push(
+      `${dollars(terms.dayRate)} for each day${terms.daysIncluded !== null ? ` past the ${terms.daysIncluded}-day rental` : " past the rental period"}`,
+    );
+  }
+  return `By paying, you agree that we will save this card and may charge it after pickup for extras on this order only: ${parts.join(", and ")}. We email a receipt for any extra charge.`;
 }
 
 /**
@@ -152,12 +302,8 @@ export function priceOrder(
   order: Pick<OrderForPayment, "pricing_id" | "total_est">,
   pricing: Pricing,
 ): OrderPrice | "no-price" | "price-changed" {
-  const rows = pricing.rows.filter((r) => Number.isFinite(r.sell_price) && r.sell_price > 0);
-  if (rows.length === 0) return "no-price";
-
-  const row =
-    rows.find((r) => r.id === order.pricing_id) ??
-    rows.reduce((lowest, r) => (r.sell_price < lowest.sell_price ? r : lowest));
+  const row = priceRow(order, pricing);
+  if (!row) return "no-price";
 
   const taxRate = Math.max(0, Number(pricing.taxRate) || 0);
   const baseCents = toCents(row.sell_price);
@@ -171,6 +317,28 @@ export function priceOrder(
 
 /** Save how a payment page ended. A collected payment is never changed back. */
 async function recordOutcome(
+  deps: Deps,
+  orderId: string,
+  session: CheckoutSession,
+  outcome: typeof PAID | typeof FAILED,
+): Promise<void> {
+  await recordPayment(deps, orderId, session, outcome);
+
+  // After the payment, so trouble saving the card never hides money that was collected.
+  // Runs on every notice, so a card that could not be saved the first time is saved on the next.
+  if (outcome === PAID && session.paid && session.savedCard && deps.store.saveCard) {
+    await deps.store.saveCard({
+      ...session.savedCard,
+      order_id: orderId,
+      card_brand: session.card?.brand ?? null,
+      card_last4: session.card?.last4 ?? null,
+      consent_text: consentText(session.savedCard.terms),
+      consented_at: (deps.now?.() ?? new Date()).toISOString(),
+    });
+  }
+}
+
+async function recordPayment(
   deps: Deps,
   orderId: string,
   session: CheckoutSession,
@@ -265,7 +433,8 @@ export async function startCheckout(body: Record<string, unknown> | null, deps: 
     return refuse(409, "processing", "A payment for this order is still being processed.");
   }
 
-  const price = priceOrder(order, await deps.store.getPricing(order.zip_code, order.size_yards));
+  const pricing = await deps.store.getPricing(order.zip_code, order.size_yards);
+  const price = priceOrder(order, pricing);
   if (price === "no-price") {
     return refuse(409, "no-price", "This order can't be paid online. Please call us.");
   }
@@ -280,6 +449,7 @@ export async function startCheckout(body: Record<string, unknown> | null, deps: 
     baseCents: price.baseCents,
     taxCents: price.taxCents,
     email: order.customer_email,
+    overage: overageTerms(order, pricing),
     successUrl: `${origin}/order/payment?session_id={CHECKOUT_SESSION_ID}`,
     cancelUrl: `${origin}/order/payment?order=${orderId}&cancelled=1`,
     // One key per order and attempt, whichever of the site's addresses the customer is on.
@@ -354,4 +524,206 @@ export async function applyStripeEvent(
   else return reply(200, { received: true, handled: false });
 
   return reply(200, { received: true, handled: true });
+}
+
+/* ---------- extra charges to a saved card ---------- */
+
+/** Stripe forgets an idempotency key after 24 hours. Past this, the same request could charge again. */
+const KEY_SAFE_MS = 23 * 60 * 60 * 1000;
+const MAX_EXTRA_TONS = 50;
+const MAX_EXTRA_DAYS = 365;
+/** The most one extra charge can be, unless the function is told otherwise. Stops a typo becoming a large charge. */
+export const DEFAULT_MAX_OVERAGE_CENTS = 150_000;
+const ORDER_NUMBER = /^[A-Za-z0-9][A-Za-z0-9-]{1,40}$/;
+
+export const CHARGED = PAID;
+
+export type OverageDeps = Deps & { maxChargeCents?: number };
+
+/** What extra weight and days cost at the rates the customer agreed to. Null when a rate was not agreed. */
+export function overageCents(terms: OverageTerms, extraTons: number, extraDays: number): number | null {
+  if ((extraTons > 0 && terms.tonRate === null) || (extraDays > 0 && terms.dayRate === null)) return null;
+  return Math.round(extraTons * (terms.tonRate ?? 0) * 100) + extraDays * toCents(terms.dayRate ?? 0);
+}
+
+/** Accepts a number with at most two decimal places, from 0 up to `max`. */
+function amountOf(value: unknown, max: number, whole: boolean): number | null {
+  if (value === undefined || value === null) return 0;
+  if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > max) return null;
+  if (whole ? !Number.isInteger(value) : Math.abs(value * 100 - Math.round(value * 100)) > 1e-6) return null;
+  return whole ? value : round2(value);
+}
+
+/**
+ * Charge an order's saved card for extra weight or extra days.
+ * Body: { requestId, orderId or orderNumber, extraTons, extraDays, note?, repeat?, dryRun? }
+ *
+ * This is for the business only. The function that calls it checks the
+ * owner's secret first; nothing on the public site can reach it.
+ *
+ * The amount is never sent in. It is worked out here from the rates the
+ * customer was shown when the card was saved.
+ *
+ * Three things stand between a slip and a second charge:
+ *   1. requestId. Sending the same request again returns the first result.
+ *   2. A second request for the same order and the same extras is refused
+ *      unless it says `repeat: true`, and the database enforces that too.
+ *   3. Stripe is given one key per charge, so a retry never charges twice.
+ *
+ * A declined card is recorded and reported; it is not retried automatically.
+ */
+export async function chargeOverage(body: Record<string, unknown> | null, deps: OverageDeps): Promise<Reply> {
+  const { gateway, store } = deps;
+  if (
+    !gateway.chargeSavedCard ||
+    !store.getSavedCard ||
+    !store.findOverageByRequest ||
+    !store.listOverages ||
+    !store.insertOverage ||
+    !store.updateOverage
+  ) {
+    return refuse(503, "not-set-up", "Extra charges are not set up.");
+  }
+
+  const requestId = typeof body?.requestId === "string" && UUID.test(body.requestId) ? body.requestId.toLowerCase() : null;
+  const dryRun = body?.dryRun === true;
+  if (!requestId && !dryRun) return refuse(400, "bad-request", "Send a requestId (a new UUID for each new charge).");
+
+  const extraTons = amountOf(body?.extraTons, MAX_EXTRA_TONS, false);
+  const extraDays = amountOf(body?.extraDays, MAX_EXTRA_DAYS, true);
+  if (extraTons === null || extraDays === null) {
+    return refuse(400, "bad-request", `extraTons must be 0 to ${MAX_EXTRA_TONS} with at most two decimals, and extraDays a whole number from 0 to ${MAX_EXTRA_DAYS}.`);
+  }
+  if (extraTons === 0 && extraDays === 0) return refuse(400, "bad-request", "Say how many extra tons or extra days to charge for.");
+
+  const orderId = typeof body?.orderId === "string" && UUID.test(body.orderId) ? body.orderId.toLowerCase() : null;
+  const orderNumber = typeof body?.orderNumber === "string" && ORDER_NUMBER.test(body.orderNumber) ? body.orderNumber : null;
+  const order = orderId
+    ? await store.getOrder(orderId)
+    : orderNumber && store.findOrderByNumber
+      ? await store.findOrderByNumber(orderNumber)
+      : null;
+  if (!order) return refuse(404, "no-order", "No such order. Send orderId or orderNumber.");
+
+  const card = await store.getSavedCard(order.id);
+  if (!card) {
+    return refuse(409, "no-card", "This order has no saved card. It was paid before cards were saved, or not paid online. Send an invoice instead.");
+  }
+
+  const amountCents = overageCents(card.terms, extraTons, extraDays);
+  if (amountCents === null) {
+    return refuse(409, "not-agreed", "The customer was not shown a rate for that kind of extra charge, so it can't be charged to the card.");
+  }
+  if (amountCents < MIN_CHARGE_CENTS) return refuse(400, "too-little", "That comes to less than Stripe's 50 cent minimum.");
+  const cap = deps.maxChargeCents ?? DEFAULT_MAX_OVERAGE_CENTS;
+  if (amountCents > cap) {
+    return refuse(400, "too-much", `That comes to $${(amountCents / 100).toFixed(2)}, over the $${(cap / 100).toFixed(2)} limit for one extra charge.`);
+  }
+
+  const summary = {
+    orderId: order.id,
+    orderNumber: order.order_number,
+    extraTons,
+    extraDays,
+    tonRate: card.terms.tonRate,
+    dayRate: card.terms.dayRate,
+    amount: amountCents / 100,
+    card: { brand: card.card_brand, last4: card.card_last4 },
+  };
+
+  const sameExtras = (row: OverageRow) => Number(row.extra_tons) === extraTons && Number(row.extra_days) === extraDays;
+  const live = (await store.listOverages(order.id)).filter((row) => row.status !== FAILED);
+  const alike = live.filter(sameExtras);
+
+  if (dryRun) {
+    return reply(200, { status: "preview", ...summary, alreadyCharged: alike.length, charged: false });
+  }
+
+  let row = await store.findOverageByRequest(requestId as string);
+  if (row) {
+    if (row.order_id !== order.id || !sameExtras(row)) {
+      return refuse(409, "request-reused", "That requestId was already used for a different charge. Use a new one.");
+    }
+    if (row.status === CHARGED) return reply(200, { status: "charged", ...summary, charged: true, repeated: true, chargeId: row.id });
+    if (row.status === FAILED) {
+      return reply(402, {
+        status: "declined",
+        code: "declined",
+        declineCode: row.failure_code,
+        error: `This request was already declined: ${row.failure_message ?? "the card was refused"}. Nothing was charged. To try again, send a new requestId.`,
+        ...summary,
+        charged: false,
+        chargeId: row.id,
+      });
+    }
+    const age = (deps.now?.() ?? new Date()).getTime() - new Date(row.created_at).getTime();
+    if (!(age < KEY_SAFE_MS)) {
+      return refuse(409, "check-stripe", "This charge was started over 23 hours ago and never finished. Look it up in Stripe before doing anything else, because it can no longer be retried safely.");
+    }
+  } else {
+    if (alike.length > 0 && body?.repeat !== true) {
+      return refuse(409, "duplicate", "This order already has a charge for exactly these extras. If a second one is really meant, send it again with repeat: true.");
+    }
+    row = await store.insertOverage({
+      order_id: order.id,
+      request_id: requestId as string,
+      extra_tons: extraTons,
+      extra_days: extraDays,
+      ton_rate: card.terms.tonRate,
+      day_rate: card.terms.dayRate,
+      amount: amountCents / 100,
+      repeat_seq: alike.length ? Math.max(...alike.map((r) => Number(r.repeat_seq) || 0)) + 1 : 0,
+      note: typeof body?.note === "string" ? body.note.slice(0, 500) : null,
+    });
+    if (!row) return refuse(409, "duplicate", "The same charge was started a moment ago. Nothing new was charged.");
+  }
+
+  const label = order.order_number ? `Order ${order.order_number}` : "Dumpster rental order";
+  const what = [
+    extraTons > 0 ? `${extraTons} extra ton${extraTons === 1 ? "" : "s"}` : null,
+    extraDays > 0 ? `${extraDays} extra day${extraDays === 1 ? "" : "s"}` : null,
+  ]
+    .filter(Boolean)
+    .join(" and ");
+
+  // If Stripe can't be reached this throws and the row stays pending: the same requestId can be sent again.
+  const result = await gateway.chargeSavedCard({
+    customerId: card.customerId,
+    paymentMethodId: card.paymentMethodId,
+    amountCents,
+    description: `${label}: ${what}`,
+    receiptEmail: order.customer_email,
+    metadata: { order_id: order.id, order_number: order.order_number ?? "", overage_id: row.id, kind: "overage" },
+    idempotencyKey: `overage-${row.id}`,
+  });
+
+  if (result.outcome === "declined") {
+    await store.updateOverage(row.id, {
+      status: FAILED,
+      processor_txn_id: result.paymentIntentId,
+      failure_code: result.code,
+      failure_message: result.message.slice(0, 500),
+    });
+    return reply(402, {
+      status: "declined",
+      code: "declined",
+      declineCode: result.code,
+      error: `The card was declined (${result.message}). Nothing was charged. Ask the customer for another way to pay, or try again later with a new requestId.`,
+      ...summary,
+      charged: false,
+      chargeId: row.id,
+    });
+  }
+
+  if (result.outcome === "processing") {
+    await store.updateOverage(row.id, { status: PENDING, processor_txn_id: result.paymentIntentId });
+    return reply(202, { status: "processing", ...summary, charged: false, chargeId: row.id });
+  }
+
+  await store.updateOverage(row.id, {
+    status: CHARGED,
+    processor_txn_id: result.paymentIntentId,
+    captured_at: (deps.now?.() ?? new Date()).toISOString(),
+  });
+  return reply(200, { status: "charged", ...summary, charged: true, repeated: false, chargeId: row.id });
 }

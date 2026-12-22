@@ -124,6 +124,50 @@ To switch it on:
 4. In Stripe, add a webhook endpoint for `https://<project-ref>.supabase.co/functions/v1/order-payment-webhook` with the events `checkout.session.completed` and `checkout.session.expired`. Store its signing secret as the Supabase secret `STRIPE_ORDER_WEBHOOK_SECRET`.
 5. The site addresses allowed to start a payment are listed in `supabase/functions/_shared/site-origins.ts`. Add a new domain there, or put it in the `CHECKOUT_ALLOWED_ORIGINS` secret (comma separated).
 
+### Saved cards and extra charges (extra tons, extra days)
+
+When the price list has an extra-ton rate (`dra_pricing.tonnage_overage_rate`) or an extra-day rate (`dra_pricing.rental_period_overage`) for the order, checkout saves the customer's card with Stripe. The booking page and Stripe's payment page both say so, with the rates, before the customer pays. The card reference, the rates and the exact words agreed to are kept in `order_cards`. No card number is stored on this side.
+
+`supabase/functions/order-overage` charges that card later. It is for the business only:
+
+- It needs the owner's secret in the `x-overage-secret` header. The function stays off until the Supabase secret `OVERAGE_ADMIN_SECRET` (32 characters or more) is set. Nothing on the public site calls it.
+- The amount is never sent in. It is worked out from the rates saved with the card: extra tons times the ton rate, plus extra days times the day rate. No tax is added.
+- One charge is capped at $1,500 unless the secret `OVERAGE_MAX_CHARGE` (dollars) says otherwise.
+- Every charge is recorded in `overage_charges`. Stripe emails the customer a receipt.
+
+To switch it on, apply `supabase/migrations/20261222090000_saved_cards_and_overage_charges.sql` **before** redeploying the three payment functions, then:
+
+```sh
+supabase functions deploy order-checkout
+supabase functions deploy order-payment
+supabase functions deploy order-payment-webhook --no-verify-jwt
+supabase functions deploy order-overage
+supabase secrets set OVERAGE_ADMIN_SECRET="$(openssl rand -hex 32)"
+```
+
+To charge an order, first look at what would be charged (`dryRun`), then send it for real with a new `requestId`:
+
+```sh
+curl -X POST "https://<project-ref>.supabase.co/functions/v1/order-overage" \
+  -H "Authorization: Bearer <site public key>" \
+  -H "x-overage-secret: <OVERAGE_ADMIN_SECRET>" \
+  -H "Content-Type: application/json" \
+  -d '{"orderNumber":"BLZ-0042","extraTons":1.5,"extraDays":2,"dryRun":true}'
+
+curl ... -d '{"requestId":"<new UUID, e.g. from uuidgen>","orderNumber":"BLZ-0042","extraTons":1.5,"extraDays":2,"note":"scale ticket 1183"}'
+```
+
+What the answers mean:
+
+| Answer | Meaning | What to do |
+| --- | --- | --- |
+| 200 `charged` | The card was charged. | Nothing. |
+| 402 `declined` | The bank refused, or wants the customer to approve it. Nothing was taken. | Ask the customer for another way to pay, or try later with a new `requestId`. |
+| 409 `duplicate` | This order already has a charge for exactly these extras. | If a second one is really meant, add `"repeat": true`. |
+| 409 `no-card` | The order has no saved card (paid before this change, or not online). | Send an invoice. |
+| 502 `unknown` | The result could not be confirmed. | Send exactly the same request again, with the same `requestId`. It will not charge twice. |
+| 409 `check-stripe` | A charge was left unfinished for over 23 hours. | Look it up in Stripe before doing anything else. |
+
 Without a Stripe key, or before the functions are deployed, booking works as before: the button says "Place Order" and no payment is taken.
 
 An order is paid when it has a row in `payments` with status `captured`. An order with no such row was saved but not paid, so check before dispatching. Refunds are made in the Stripe dashboard. Saving a card for later charges (extra weight, extra days) is not included.
